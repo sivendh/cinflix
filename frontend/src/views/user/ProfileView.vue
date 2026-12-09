@@ -77,10 +77,10 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useAuthStore } from '../stores/auth'
-import { useMoviesStore } from '../stores/movies'
-import GenrePicker from '../components/GenrePicker.vue'
+import { api } from '../../api'
+import { useAuthStore } from '../../stores/auth'
+import { useMoviesStore } from '../../stores/movies'
+import GenrePicker from '../../components/GenrePicker.vue'
 
 export default {
   name: 'ProfileView',
@@ -89,6 +89,7 @@ export default {
   },
   data() {
     return {
+      userStats: null,
       loading: false,
       saving: false,
       saveMessage: '',
@@ -97,13 +98,20 @@ export default {
     }
   },
   computed: {
-    ...mapState(useAuthStore, ['user', 'preferredGenres']),
-    ...mapState(useMoviesStore, ['genres', 'userStats']),
+    user() {
+      return useAuthStore().user
+    },
+    preferredGenres() {
+      return useAuthStore().preferredGenres
+    },
+    genres() {
+      return useMoviesStore().genres
+    },
     stats() {
       return this.userStats || {}
     },
     formattedAvgRating() {
-      const val = Number(this.stats.average_rating)
+      const val = Number(this.stats.average_rating ?? this.stats.avg_rating)
       if (!Number.isFinite(val) || val <= 0) return '—'
       return `${val.toFixed(1)} / 10`
     },
@@ -115,9 +123,10 @@ export default {
     this.selectedGenres = [...this.preferredGenres]
     this.loading = true
     try {
-      const tasks = [this.fetchUserStats()]
-      if (!this.genres.length) {
-        tasks.push(this.fetchGenres())
+      const moviesStore = useMoviesStore()
+      const tasks = [this.loadStats()]
+      if (!moviesStore.genres.length) {
+        tasks.push(moviesStore.fetchGenres())
       }
       await Promise.all(tasks)
     } finally {
@@ -125,14 +134,16 @@ export default {
     }
   },
   methods: {
-    ...mapActions(useAuthStore, ['updatePreferences']),
-    ...mapActions(useMoviesStore, ['fetchGenres', 'fetchUserStats']),
+    async loadStats() {
+      const data = await api.get('/user/stats')
+      this.userStats = data.stats || data
+    },
     async savePreferences() {
       this.saving = true
       this.saveMessage = ''
       this.saveError = ''
       try {
-        await this.updatePreferences(this.selectedGenres)
+        await useAuthStore().updatePreferences(this.selectedGenres)
         this.saveMessage = 'Preferred genres updated.'
       } catch (err) {
         this.saveError = err.message || 'Failed to save preferences.'

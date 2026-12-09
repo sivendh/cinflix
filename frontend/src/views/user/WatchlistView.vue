@@ -26,9 +26,8 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useMoviesStore } from '../stores/movies'
-import MovieCard from '../components/MovieCard.vue'
+import { useMoviesStore } from '../../stores/movies'
+import MovieCard from '../../components/MovieCard.vue'
 
 export default {
   name: 'WatchlistView',
@@ -41,18 +40,17 @@ export default {
     }
   },
   computed: {
-    ...mapState(useMoviesStore, ['watchlist']),
+    watchlist() {
+      return useMoviesStore().watchlist
+    },
   },
   async mounted() {
     this.loading = true
     try {
-      await this.fetchWatchlist()
+      await useMoviesStore().fetchWatchlist()
     } finally {
       this.loading = false
     }
-  },
-  methods: {
-    ...mapActions(useMoviesStore, ['fetchWatchlist']),
   },
 }
 </script>

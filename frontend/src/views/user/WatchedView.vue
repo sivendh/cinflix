@@ -31,9 +31,8 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useMoviesStore } from '../stores/movies'
-import MovieCard from '../components/MovieCard.vue'
+import { useMoviesStore } from '../../stores/movies'
+import MovieCard from '../../components/MovieCard.vue'
 
 export default {
   name: 'WatchedView',
@@ -46,18 +45,17 @@ export default {
     }
   },
   computed: {
-    ...mapState(useMoviesStore, ['watched']),
+    watched() {
+      return useMoviesStore().watched
+    },
   },
   async mounted() {
     this.loading = true
     try {
-      await this.fetchWatched()
+      await useMoviesStore().fetchWatched()
     } finally {
       this.loading = false
     }
-  },
-  methods: {
-    ...mapActions(useMoviesStore, ['fetchWatched']),
   },
 }
 </script>

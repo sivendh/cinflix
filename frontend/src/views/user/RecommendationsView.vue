@@ -80,11 +80,11 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useAuthStore } from '../stores/auth'
-import { useMoviesStore } from '../stores/movies'
-import GenrePicker from '../components/GenrePicker.vue'
-import MovieCard from '../components/MovieCard.vue'
+import { api } from '../../api'
+import { useAuthStore } from '../../stores/auth'
+import { normalizeMovie, useMoviesStore } from '../../stores/movies'
+import GenrePicker from '../../components/GenrePicker.vue'
+import MovieCard from '../../components/MovieCard.vue'
 
 export default {
   name: 'RecommendationsView',
@@ -94,37 +94,62 @@ export default {
   },
   data() {
     return {
+      recommendations: [],
+      shelves: [],
+      loading: false,
+      error: '',
       selectedGenres: [],
       savingPrefs: false,
       prefMessage: '',
     }
   },
   computed: {
-    ...mapState(useAuthStore, ['preferredGenres']),
-    ...mapState(useMoviesStore, ['genres', 'recommendations', 'shelves', 'loading', 'error']),
+    preferredGenres() {
+      return useAuthStore().preferredGenres
+    },
+    genres() {
+      return useMoviesStore().genres
+    },
   },
   async mounted() {
     this.selectedGenres = [...this.preferredGenres]
-    if (!this.genres.length) {
-      await this.fetchGenres()
+    const moviesStore = useMoviesStore()
+    if (!moviesStore.genres.length) {
+      await moviesStore.fetchGenres()
     }
     await this.loadRecommendations()
   },
   methods: {
-    ...mapActions(useAuthStore, ['updatePreferences']),
-    ...mapActions(useMoviesStore, ['fetchGenres', 'fetchRecommendations', 'markNotInterested']),
     async loadRecommendations() {
-      const params = {}
-      if (this.selectedGenres.length) {
-        params.genres = this.selectedGenres.join(',')
+      this.loading = true
+      this.error = ''
+      try {
+        const params = {}
+        if (this.selectedGenres.length) {
+          params.genres = this.selectedGenres.join(',')
+        }
+        const data = await api.get('/recommendations', params)
+        const rawList = Array.isArray(data)
+          ? data
+          : data.recommendations || data.movies || []
+        this.recommendations = rawList.map(normalizeMovie)
+        this.shelves = Array.isArray(data.shelves)
+          ? data.shelves.map((s) => ({
+              ...s,
+              movies: Array.isArray(s.movies) ? s.movies.map(normalizeMovie) : [],
+            }))
+          : []
+      } catch (err) {
+        this.error = err.message || 'Failed to load recommendations.'
+      } finally {
+        this.loading = false
       }
-      await this.fetchRecommendations(params)
     },
     async saveAndRefresh() {
       this.savingPrefs = true
       this.prefMessage = ''
       try {
-        await this.updatePreferences(this.selectedGenres)
+        await useAuthStore().updatePreferences(this.selectedGenres)
         await this.loadRecommendations()
         this.prefMessage = 'Preferences saved and recommendations updated.'
       } finally {
@@ -132,7 +157,12 @@ export default {
       }
     },
     async handleNotInterested(movie) {
-      await this.markNotInterested(movie.id)
+      await api.post(`/user/movies/${movie.id}`, { not_interested: true })
+      this.recommendations = this.recommendations.filter((m) => m.id !== movie.id)
+      this.shelves = this.shelves.map((s) => ({
+        ...s,
+        movies: s.movies.filter((m) => m.id !== movie.id),
+      }))
     },
   },
 }

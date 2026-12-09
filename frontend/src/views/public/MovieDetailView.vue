@@ -258,10 +258,10 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useAuthStore } from '../stores/auth'
-import { useMoviesStore } from '../stores/movies'
-import MovieCard from '../components/MovieCard.vue'
+import { api } from '../../api'
+import { useAuthStore } from '../../stores/auth'
+import { normalizeMovie, useMoviesStore } from '../../stores/movies'
+import MovieCard from '../../components/MovieCard.vue'
 
 export default {
   name: 'MovieDetailView',
@@ -270,6 +270,12 @@ export default {
   },
   data() {
     return {
+      currentMovie: null,
+      similarMovies: [],
+      reviews: [],
+      lists: [],
+      loading: false,
+      error: '',
       imgError: false,
       actionBusy: false,
       ratingBusy: false,
@@ -294,22 +300,17 @@ export default {
     }
   },
   computed: {
-    ...mapState(useAuthStore, ['isAuthenticated', 'isAdmin']),
-    ...mapState(useMoviesStore, [
-      'currentMovie',
-      'similarMovies',
-      'reviews',
-      'lists',
-      'loading',
-      'error',
-      'isInWatchlist',
-      'isWatched',
-    ]),
+    isAuthenticated() {
+      return useAuthStore().isAuthenticated
+    },
+    isAdmin() {
+      return useAuthStore().isAdmin
+    },
     inWatchlist() {
-      return this.currentMovie ? this.isInWatchlist(this.currentMovie.id) : false
+      return this.currentMovie ? useMoviesStore().isInWatchlist(this.currentMovie.id) : false
     },
     watched() {
-      return this.currentMovie ? this.isWatched(this.currentMovie.id) : false
+      return this.currentMovie ? useMoviesStore().isWatched(this.currentMovie.id) : false
     },
     formattedRating() {
       if (!this.currentMovie) return ''
@@ -333,30 +334,44 @@ export default {
     },
   },
   methods: {
-    ...mapActions(useMoviesStore, [
-      'fetchMovie',
-      'toggleWatchlist',
-      'toggleWatched',
-      'submitReviewAndRating',
-      'updateMovie',
-      'deleteMovie',
-      'fetchLists',
-      'addMovieToList',
-    ]),
+    async loadMovie(id) {
+      this.loading = true
+      this.error = ''
+      try {
+        const data = await api.get(`/movies/${id}`)
+        const movieData = data.movie || data
+        this.currentMovie = normalizeMovie(movieData)
+        const similar = data.similar || data.similar_movies || movieData.similar || []
+        this.similarMovies = Array.isArray(similar) ? similar.map(normalizeMovie) : []
+        this.reviews = Array.isArray(data.reviews) ? data.reviews : movieData.reviews || []
+      } catch (err) {
+        this.error = err.message || 'Failed to load movie'
+      } finally {
+        this.loading = false
+      }
+    },
+    async loadLists() {
+      try {
+        const data = await api.get('/lists')
+        this.lists = Array.isArray(data) ? data : data.lists || []
+      } catch {
+        this.lists = []
+      }
+    },
     async loadMovieData(id) {
-      await this.fetchMovie(id)
+      await this.loadMovie(id)
       if (this.currentMovie) {
         this.draftRating = this.currentMovie.user_rating ? Number(this.currentMovie.user_rating) : null
         this.draftReview = this.currentMovie.user_review || ''
       }
       if (this.isAuthenticated && !this.lists.length) {
-        this.fetchLists().catch(() => {})
+        this.loadLists()
       }
     },
     async handleWatchlist() {
       this.actionBusy = true
       try {
-        await this.toggleWatchlist(this.currentMovie)
+        await useMoviesStore().toggleWatchlist(this.currentMovie)
       } finally {
         this.actionBusy = false
       }
@@ -364,7 +379,7 @@ export default {
     async handleWatched() {
       this.actionBusy = true
       try {
-        await this.toggleWatched(this.currentMovie)
+        await useMoviesStore().toggleWatched(this.currentMovie)
       } finally {
         this.actionBusy = false
       }
@@ -376,11 +391,11 @@ export default {
       this.ratingBusy = true
       this.ratingFeedback = ''
       try {
-        await this.submitReviewAndRating(this.currentMovie.id, {
+        await api.post(`/user/movies/${this.currentMovie.id}`, {
           rating: this.draftRating,
           review: this.draftReview,
         })
-        await this.fetchMovie(this.currentMovie.id)
+        await this.loadMovie(this.currentMovie.id)
         this.ratingFeedback = 'Saved your rating and review.'
       } catch (err) {
         this.ratingFeedback = err.message || 'Could not save rating and review.'
@@ -393,7 +408,9 @@ export default {
       this.listBusy = true
       this.listFeedback = ''
       try {
-        await this.addMovieToList(this.selectedListId, this.currentMovie.id)
+        await api.post(`/lists/${this.selectedListId}/movies`, {
+          movie_id: this.currentMovie.id,
+        })
         const target = this.lists.find((l) => l.id === Number(this.selectedListId))
         this.listFeedback = target ? `Added to "${target.name}".` : 'Added to list.'
         this.selectedListId = ''
@@ -426,16 +443,16 @@ export default {
           .split(',')
           .map((g) => g.trim())
           .filter(Boolean)
-        await this.updateMovie(this.currentMovie.id, {
+        const data = await api.put(`/movies/${this.currentMovie.id}`, {
           title: this.editForm.title,
           release_date: this.editForm.release_date,
           original_language: this.editForm.original_language,
           vote_average: this.editForm.vote_average,
           poster_url: this.editForm.poster_url,
-          genres,
           genre: genres.join(', '),
           overview: this.editForm.overview,
         })
+        this.currentMovie = normalizeMovie(data.movie || data)
         this.showEditForm = false
       } catch (err) {
         this.editError = err.message || 'Failed to update movie.'
@@ -449,7 +466,10 @@ export default {
       }
       this.actionBusy = true
       try {
-        await this.deleteMovie(this.currentMovie.id)
+        await api.delete(`/movies/${this.currentMovie.id}`)
+        const moviesStore = useMoviesStore()
+        moviesStore.watchlist = moviesStore.watchlist.filter((m) => m.id !== this.currentMovie.id)
+        moviesStore.watched = moviesStore.watched.filter((m) => m.id !== this.currentMovie.id)
         this.$router.push('/')
       } finally {
         this.actionBusy = false

@@ -127,22 +127,18 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useMoviesStore } from '../stores/movies'
+import { api } from '../../api'
 
 export default {
   name: 'AdminDashboardView',
   data() {
     return {
+      dashboard: null,
       loading: false,
       error: '',
     }
   },
   computed: {
-    ...mapState(useMoviesStore, ['adminDashboard']),
-    dashboard() {
-      return this.adminDashboard
-    },
     metrics() {
       if (!this.dashboard) return {}
       return this.dashboard.metrics || this.dashboard.counts || this.dashboard
@@ -161,18 +157,20 @@ export default {
     },
   },
   async mounted() {
-    this.loading = true
-    this.error = ''
-    try {
-      await this.fetchAdminDashboard()
-    } catch (err) {
-      this.error = err.message || 'Failed to load admin dashboard.'
-    } finally {
-      this.loading = false
-    }
+    await this.loadDashboard()
   },
   methods: {
-    ...mapActions(useMoviesStore, ['fetchAdminDashboard']),
+    async loadDashboard() {
+      this.loading = true
+      this.error = ''
+      try {
+        this.dashboard = await api.get('/admin/dashboard')
+      } catch (err) {
+        this.error = err.message || 'Failed to load admin dashboard.'
+      } finally {
+        this.loading = false
+      }
+    },
   },
 }
 </script>

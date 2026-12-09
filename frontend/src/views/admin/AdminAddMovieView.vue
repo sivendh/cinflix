@@ -132,9 +132,9 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useMoviesStore } from '../stores/movies'
-import GenrePicker from '../components/GenrePicker.vue'
+import { api } from '../../api'
+import { normalizeMovie, useMoviesStore } from '../../stores/movies'
+import GenrePicker from '../../components/GenrePicker.vue'
 
 export default {
   name: 'AdminAddMovieView',
@@ -154,20 +154,26 @@ export default {
       selectedGenres: [],
       customGenres: '',
       previewError: false,
+      loading: false,
+      error: '',
       successMsg: '',
     }
   },
   computed: {
-    ...mapState(useMoviesStore, ['genres', 'loading', 'error']),
+    genres() {
+      return useMoviesStore().genres
+    },
   },
   mounted() {
-    if (!this.genres.length) {
-      this.fetchGenres()
+    const store = useMoviesStore()
+    if (!store.genres.length) {
+      store.fetchGenres()
     }
   },
   methods: {
-    ...mapActions(useMoviesStore, ['fetchGenres', 'addMovie']),
     async handleSubmit() {
+      this.loading = true
+      this.error = ''
       this.successMsg = ''
       const extra = this.customGenres
         .split(',')
@@ -176,21 +182,24 @@ export default {
       const combinedGenres = Array.from(new Set([...this.selectedGenres, ...extra]))
 
       try {
-        const created = await this.addMovie({
+        const data = await api.post('/movies', {
           title: this.form.title,
           overview: this.form.overview,
           release_date: this.form.release_date,
-          genres: combinedGenres,
+          genre: combinedGenres,
           poster_url: this.form.poster_url,
           original_language: this.form.original_language || 'en',
           vote_average: this.form.vote_average ?? 0,
         })
+        const created = normalizeMovie(data.movie || data)
         this.successMsg = `Added "${created.title}" to catalog.`
         if (created && created.id) {
           this.$router.push(`/movies/${created.id}`)
         }
-      } catch {
-        // error displayed from store
+      } catch (err) {
+        this.error = err.message || 'Failed to add movie.'
+      } finally {
+        this.loading = false
       }
     },
   },

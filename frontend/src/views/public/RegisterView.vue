@@ -68,10 +68,9 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useAuthStore } from '../stores/auth'
-import { useMoviesStore } from '../stores/movies'
-import GenrePicker from '../components/GenrePicker.vue'
+import { useAuthStore } from '../../stores/auth'
+import { useMoviesStore } from '../../stores/movies'
+import GenrePicker from '../../components/GenrePicker.vue'
 
 export default {
   name: 'RegisterView',
@@ -87,20 +86,26 @@ export default {
     }
   },
   computed: {
-    ...mapState(useAuthStore, ['loading', 'error']),
-    ...mapState(useMoviesStore, ['genres']),
+    loading() {
+      return useAuthStore().loading
+    },
+    error() {
+      return useAuthStore().error
+    },
+    genres() {
+      return useMoviesStore().genres
+    },
   },
   mounted() {
-    if (!this.genres.length) {
-      this.fetchGenres()
+    const moviesStore = useMoviesStore()
+    if (!moviesStore.genres.length) {
+      moviesStore.fetchGenres()
     }
   },
   methods: {
-    ...mapActions(useAuthStore, ['register']),
-    ...mapActions(useMoviesStore, ['fetchGenres']),
     async handleSubmit() {
       try {
-        await this.register({
+        await useAuthStore().register({
           username: this.username,
           email: this.email,
           password: this.password,

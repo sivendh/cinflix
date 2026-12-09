@@ -108,13 +108,14 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useMoviesStore } from '../stores/movies'
+import { api } from '../../api'
+import { normalizeMovie } from '../../stores/movies'
 
 export default {
   name: 'ListsView',
   data() {
     return {
+      lists: [],
       loading: false,
       creating: false,
       busyId: null,
@@ -125,32 +126,36 @@ export default {
       },
     }
   },
-  computed: {
-    ...mapState(useMoviesStore, ['lists']),
-  },
   async mounted() {
-    this.loading = true
-    try {
-      await this.fetchLists()
-    } finally {
-      this.loading = false
-    }
+    await this.loadLists()
   },
   methods: {
-    ...mapActions(useMoviesStore, [
-      'fetchLists',
-      'createList',
-      'deleteList',
-      'removeMovieFromList',
-    ]),
+    normalizeList(list) {
+      return {
+        ...list,
+        movies: Array.isArray(list.movies) ? list.movies.map(normalizeMovie) : [],
+      }
+    },
+    async loadLists() {
+      this.loading = true
+      try {
+        const data = await api.get('/lists')
+        const raw = Array.isArray(data) ? data : data.lists || []
+        this.lists = raw.map(this.normalizeList)
+      } finally {
+        this.loading = false
+      }
+    },
     async handleCreate() {
       this.creating = true
       this.formError = ''
       try {
-        await this.createList({
+        const data = await api.post('/lists', {
           name: this.form.name,
           description: this.form.description,
         })
+        const created = this.normalizeList(data.list || data)
+        this.lists = [created, ...this.lists]
         this.form.name = ''
         this.form.description = ''
       } catch (err) {
@@ -163,13 +168,28 @@ export default {
       if (!window.confirm(`Delete list "${list.name}"?`)) return
       this.busyId = list.id
       try {
-        await this.deleteList(list.id)
+        await api.delete(`/lists/${list.id}`)
+        this.lists = this.lists.filter((l) => l.id !== list.id)
       } finally {
         this.busyId = null
       }
     },
     async handleRemoveMovie(listId, movieId) {
-      await this.removeMovieFromList(listId, movieId)
+      const data = await api.delete(`/lists/${listId}/movies/${movieId}`)
+      if (data && data.list) {
+        const updated = this.normalizeList(data.list)
+        this.lists = this.lists.map((l) => (l.id === listId ? updated : l))
+      } else {
+        this.lists = this.lists.map((l) =>
+          l.id === listId
+            ? {
+                ...l,
+                movies: l.movies.filter((m) => m.id !== movieId),
+                movie_count: Math.max(0, (l.movie_count ?? l.movies.length) - 1),
+              }
+            : l
+        )
+      }
     },
   },
 }

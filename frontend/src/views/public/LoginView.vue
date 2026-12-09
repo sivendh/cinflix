@@ -54,9 +54,8 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useAuthStore } from '../stores/auth'
-import { useMoviesStore } from '../stores/movies'
+import { useAuthStore } from '../../stores/auth'
+import { useMoviesStore } from '../../stores/movies'
 
 export default {
   name: 'LoginView',
@@ -67,18 +66,22 @@ export default {
     }
   },
   computed: {
-    ...mapState(useAuthStore, ['loading', 'error']),
+    loading() {
+      return useAuthStore().loading
+    },
+    error() {
+      return useAuthStore().error
+    },
   },
   methods: {
-    ...mapActions(useAuthStore, ['login']),
-    ...mapActions(useMoviesStore, ['fetchWatchlist', 'fetchWatched']),
     async handleSubmit() {
       try {
-        await this.login({
+        await useAuthStore().login({
           username: this.username,
           password: this.password,
         })
-        await Promise.all([this.fetchWatchlist(), this.fetchWatched()])
+        const moviesStore = useMoviesStore()
+        await Promise.all([moviesStore.fetchWatchlist(), moviesStore.fetchWatched()])
         const redirect = this.$route.query.redirect || '/'
         this.$router.push(String(redirect))
       } catch {

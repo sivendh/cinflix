@@ -1,17 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
-import HomeView from '../views/HomeView.vue'
-import RecommendationsView from '../views/RecommendationsView.vue'
-import WatchlistView from '../views/WatchlistView.vue'
-import WatchedView from '../views/WatchedView.vue'
-import ListsView from '../views/ListsView.vue'
-import ProfileView from '../views/ProfileView.vue'
-import MovieDetailView from '../views/MovieDetailView.vue'
-import LoginView from '../views/LoginView.vue'
-import RegisterView from '../views/RegisterView.vue'
-import AdminDashboardView from '../views/AdminDashboardView.vue'
-import AdminAddMovieView from '../views/AdminAddMovieView.vue'
+import HomeView from '../views/public/HomeView.vue'
+import MovieDetailView from '../views/public/MovieDetailView.vue'
+import LoginView from '../views/public/LoginView.vue'
+import RegisterView from '../views/public/RegisterView.vue'
+import RecommendationsView from '../views/user/RecommendationsView.vue'
+import WatchlistView from '../views/user/WatchlistView.vue'
+import WatchedView from '../views/user/WatchedView.vue'
+import ListsView from '../views/user/ListsView.vue'
+import ProfileView from '../views/user/ProfileView.vue'
+import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
+import AdminAddMovieView from '../views/admin/AdminAddMovieView.vue'
 
 const routes = [
   {

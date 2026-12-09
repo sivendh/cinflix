@@ -147,9 +147,9 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
-import { useMoviesStore } from '../stores/movies'
-import MovieCard from '../components/MovieCard.vue'
+import { api } from '../../api'
+import { normalizeMovie, useMoviesStore } from '../../stores/movies'
+import MovieCard from '../../components/MovieCard.vue'
 
 export default {
   name: 'HomeView',
@@ -158,6 +158,13 @@ export default {
   },
   data() {
     return {
+      movies: [],
+      languages: [],
+      total: 0,
+      page: 1,
+      totalPages: 1,
+      loading: false,
+      error: '',
       search: '',
       selectedGenre: '',
       language: '',
@@ -171,50 +178,64 @@ export default {
     }
   },
   computed: {
-    ...mapState(useMoviesStore, [
-      'movies',
-      'genres',
-      'languages',
-      'total',
-      'page',
-      'totalPages',
-      'loading',
-      'error',
-    ]),
+    genres() {
+      return useMoviesStore().genres
+    },
   },
   mounted() {
-    if (!this.genres.length) {
-      this.fetchGenres()
+    const moviesStore = useMoviesStore()
+    if (!moviesStore.genres.length) {
+      moviesStore.fetchGenres()
     }
-    if (!this.languages.length) {
-      this.fetchLanguages()
-    }
+    this.loadLanguages()
     this.loadMovies()
   },
   methods: {
-    ...mapActions(useMoviesStore, ['fetchGenres', 'fetchLanguages', 'fetchMovies', 'fetchSurprise']),
-    loadMovies() {
-      this.fetchMovies({
-        search: this.search,
-        genre: this.selectedGenre,
-        language: this.language,
-        min_rating: this.minRating,
-        year_from: this.yearFrom,
-        year_to: this.yearTo,
-        sort: this.sortBy,
-        page: this.currentPage,
-        per_page: this.perPage,
-      })
+    async loadLanguages() {
+      try {
+        const data = await api.get('/languages')
+        this.languages = Array.isArray(data) ? data : data.languages || []
+      } catch {
+        this.languages = []
+      }
+    },
+    async loadMovies() {
+      this.loading = true
+      this.error = ''
+      try {
+        const data = await api.get('/movies', {
+          q: this.search,
+          genre: this.selectedGenre,
+          language: this.language,
+          min_rating: this.minRating,
+          year_from: this.yearFrom,
+          year_to: this.yearTo,
+          sort: this.sortBy,
+          page: this.currentPage,
+          per_page: this.perPage,
+        })
+        const rawList = Array.isArray(data) ? data : data.movies || data.items || []
+        this.movies = rawList.map(normalizeMovie)
+        this.total = data.total ?? this.movies.length
+        this.page = data.page ?? this.currentPage
+        this.totalPages = data.total_pages ?? data.pages ?? 1
+      } catch (err) {
+        this.error = err.message || 'Failed to load movies'
+      } finally {
+        this.loading = false
+      }
     },
     async handleSurprise() {
       this.surpriseBusy = true
       try {
-        const movie = await this.fetchSurprise(this.selectedGenre)
+        const params = this.selectedGenre ? { genre: this.selectedGenre } : {}
+        const data = await api.get('/movies/surprise', params)
+        const movie = normalizeMovie(data.movie || data)
         if (movie && movie.id) {
           this.$router.push(`/movies/${movie.id}`)
         }
       } catch {
-        // error handled by store or silently ignored
+        // ignore if none found
       } finally {
         this.surpriseBusy = false
       }
