@@ -1,11 +1,15 @@
 <template>
-  <div class="genre-picker">
+  <div class="flex flex-wrap gap-2">
     <button
       v-for="genre in genres"
       :key="genre"
       type="button"
-      class="genre-chip"
-      :class="{ selected: isSelected(genre) }"
+      class="px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer"
+      :class="
+        isSelected(genre)
+          ? 'bg-[#c84b31] dark:bg-[#d95d39] border-[#c84b31] dark:border-[#d95d39] text-[#fbf8f2]'
+          : 'bg-[#fbf8f2] dark:bg-[#1c1814] border-[#d6cbb9] dark:border-[#3d352c] text-[#5c5347] dark:text-[#bfb4a4] hover:border-[#c84b31] dark:hover:border-[#d95d39]'
+      "
       @click="toggle(genre)"
     >
       {{ genre }}
@@ -40,33 +44,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.genre-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.genre-chip {
-  padding: 6px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 0.83rem;
-  font-weight: 500;
-  transition: all 0.15s ease;
-}
-
-.genre-chip:hover {
-  border-color: var(--border-hover);
-  color: var(--text);
-}
-
-.genre-chip.selected {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-</style>

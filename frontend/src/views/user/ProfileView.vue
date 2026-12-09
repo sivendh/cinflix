@@ -1,61 +1,76 @@
 <template>
-  <div class="container page">
-    <div class="page-header">
+  <div class="cinflix-container py-8 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="page-title">Profile</h1>
-        <p class="page-subtitle">
-          {{ user ? `${user.username}${user.email ? ` · ${user.email}` : ''}` : 'Your cinema stats & preferences' }}
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+          {{ user ? user.username : 'Profile' }}
+        </h1>
+        <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
+          {{ user ? user.email : '' }} &middot; Personal stats and genre preferences
         </p>
       </div>
+      <router-link to="/profile/edit" class="btn-secondary !py-2 !px-4 text-xs">
+        Edit Profile
+      </router-link>
     </div>
 
-    <div v-if="loading" class="spinner-wrap">
-      <div class="spinner"></div>
+    <div v-if="loading" class="py-20 flex justify-center">
+      <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
     </div>
 
     <template v-else>
-      <section class="stats-grid">
-        <div class="card stat-card">
-          <span class="stat-label">Watched</span>
-          <strong class="stat-value">{{ stats.watched_count ?? 0 }}</strong>
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="cinflix-card p-5 space-y-1">
+          <span class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Watched</span>
+          <strong class="block text-2xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ stats.watched_count ?? 0 }}
+          </strong>
         </div>
-        <div class="card stat-card">
-          <span class="stat-label">Watchlist</span>
-          <strong class="stat-value">{{ stats.watchlist_count ?? 0 }}</strong>
+        <div class="cinflix-card p-5 space-y-1">
+          <span class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Watchlist</span>
+          <strong class="block text-2xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ stats.watchlist_count ?? 0 }}
+          </strong>
         </div>
-        <div class="card stat-card">
-          <span class="stat-label">Rated</span>
-          <strong class="stat-value">{{ stats.rated_count ?? 0 }}</strong>
+        <div class="cinflix-card p-5 space-y-1">
+          <span class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Movies Rated</span>
+          <strong class="block text-2xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ stats.rated_count ?? 0 }}
+          </strong>
         </div>
-        <div class="card stat-card">
-          <span class="stat-label">Avg Rating</span>
-          <strong class="stat-value stat-gold">
+        <div class="cinflix-card p-5 space-y-1">
+          <span class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Average Rating</span>
+          <strong class="block text-2xl font-bold text-[#b45309] dark:text-[#f2b84b]">
             {{ formattedAvgRating }}
           </strong>
         </div>
       </section>
 
-      <section v-if="topGenres.length" class="card section-card">
-        <h2 class="section-title">Top Genres</h2>
-        <div class="top-genres">
-          <span v-for="item in topGenres" :key="item.name || item.genre || item" class="genre-stat-pill">
-            <span>{{ item.name || item.genre || item }}</span>
-            <span v-if="item.count !== undefined" class="genre-stat-count">{{ item.count }}</span>
+      <section v-if="topGenres.length" class="cinflix-card p-5 space-y-3">
+        <h2 class="text-base font-bold text-[#1f1c18] dark:text-[#f3ede2]">Top Watched Genres</h2>
+        <div class="flex flex-wrap gap-2">
+          <span
+            v-for="item in topGenres"
+            :key="item.genre || item.name"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#f3e6e2] dark:bg-[#33221d] text-[#a3331d] dark:text-[#e88c72] border border-[#e3c7bf] dark:border-[#4d2f27]"
+          >
+            {{ item.genre || item.name }}
+            <strong class="text-[#1f1c18] dark:text-[#f3ede2]">{{ item.count }}</strong>
           </span>
         </div>
       </section>
 
-      <section class="card section-card">
-        <div class="prefs-head">
+      <section class="cinflix-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="section-title">Preferred Genres</h2>
-            <p class="section-desc">
+            <h2 class="text-base font-bold text-[#1f1c18] dark:text-[#f3ede2]">Preferred Genres</h2>
+            <p class="text-xs text-[#6e6559] dark:text-[#a39788]">
               Used to personalize your For You recommendations.
             </p>
           </div>
           <button
             type="button"
-            class="btn btn-primary btn-sm"
+            class="btn-primary !py-2 !px-4 text-xs"
             :disabled="saving"
             @click="savePreferences"
           >
@@ -65,10 +80,16 @@
 
         <GenrePicker v-model="selectedGenres" :genres="genres" />
 
-        <div v-if="saveMessage" class="alert alert-success" style="margin-top: 14px">
+        <div
+          v-if="saveMessage"
+          class="rounded-xl border border-[#b8d0bf] dark:border-[#344d3b] bg-[#ebf2ed] dark:bg-[#1f2b22] px-3.5 py-2 text-xs font-medium text-[#4d7c5b] dark:text-[#7db48d]"
+        >
           {{ saveMessage }}
         </div>
-        <div v-if="saveError" class="alert alert-error" style="margin-top: 14px">
+        <div
+          v-if="saveError"
+          class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3.5 py-2 text-xs font-medium text-[#a3331d] dark:text-[#f08c78]"
+        >
           {{ saveError }}
         </div>
       </section>
@@ -154,95 +175,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.stat-card {
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.stat-label {
-  font-size: 0.82rem;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.stat-value {
-  font-size: 1.7rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.stat-gold {
-  color: var(--gold);
-}
-
-.section-card {
-  padding: 20px;
-  margin-bottom: 20px;
-}
-
-.section-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.section-desc {
-  margin: 3px 0 0;
-  font-size: 0.84rem;
-  color: var(--muted);
-}
-
-.prefs-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.top-genres {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.genre-stat-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  font-size: 0.84rem;
-  font-weight: 500;
-}
-
-.genre-stat-count {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-
-@media (max-width: 760px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-</style>

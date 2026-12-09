@@ -155,6 +155,7 @@ def serialize_movies(
     movies: list[Movie],
     user_id: Optional[int] = None,
     similarity_scores: Optional[dict[int, float]] = None,
+    match_reasons: Optional[dict[int, str]] = None,
 ) -> list[dict[str, Any]]:
     """Serialize Movie ORM instances with aggregated user ratings and per-user state."""
     if not movies:
@@ -211,6 +212,8 @@ def serialize_movies(
         }
         if similarity_scores is not None and m.id in similarity_scores:
             item["similarity_score"] = round(float(similarity_scores[m.id]), 4)
+        if match_reasons is not None and m.id in match_reasons:
+            item["match_reason"] = match_reasons[m.id]
         results.append(item)
     return results
 
@@ -219,6 +222,7 @@ def fetch_movies_by_ids(
     movie_ids: list[int],
     user_id: Optional[int] = None,
     similarity_scores: Optional[dict[int, float]] = None,
+    match_reasons: Optional[dict[int, str]] = None,
 ) -> list[dict[str, Any]]:
     """Fetch movies by ID list via ORM while preserving the caller's ordering."""
     if not movie_ids:
@@ -227,5 +231,8 @@ def fetch_movies_by_ids(
     row_map = {m.id: m for m in rows}
     ordered = [row_map[mid] for mid in movie_ids if mid in row_map]
     return serialize_movies(
-        ordered, user_id=user_id, similarity_scores=similarity_scores
+        ordered,
+        user_id=user_id,
+        similarity_scores=similarity_scores,
+        match_reasons=match_reasons,
     )

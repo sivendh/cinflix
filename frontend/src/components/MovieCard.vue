@@ -1,83 +1,115 @@
 <template>
-  <article class="movie-card">
-    <router-link :to="`/movies/${movie.id}`" class="poster-wrap">
+  <article class="group relative flex flex-col rounded-xl bg-[#fbf8f2] dark:bg-[#221e19] border border-[#dfd5c5] dark:border-[#383129] overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+    <router-link :to="`/movies/${movie.id}`" class="relative block aspect-[2/3] bg-[#ebe3d3] dark:bg-[#1a1713] overflow-hidden">
       <img
         v-if="movie.poster_url && !imgError"
         :src="movie.poster_url"
         :alt="movie.title"
-        class="poster-img"
+        class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
         loading="lazy"
         @error="imgError = true"
       />
-      <div v-else class="poster-fallback">
-        <span class="fallback-title">{{ movie.title }}</span>
+      <div v-else class="w-full h-full flex items-center justify-center p-4 text-center text-xs font-medium text-[#8c8274]">
+        {{ movie.title }}
       </div>
 
-      <div class="poster-top">
-        <span v-if="matchPercent !== null" class="badge-match">
-          {{ matchPercent }}% Match
-        </span>
-        <span v-if="formattedRating" class="rating-pill">
-          <span class="star">&#9733;</span>
-          {{ formattedRating }}
-        </span>
-      </div>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#181512]/85 via-[#181512]/20 to-transparent" />
 
-      <div v-if="isAuthenticated || dismissible" class="quick-actions" @click.prevent.stop>
-        <button
-          v-if="dismissible"
-          type="button"
-          class="icon-btn dismiss-btn"
-          title="Not Interested"
-          aria-label="Not Interested"
-          :disabled="busy"
-          @click="handleDismiss"
+      <!-- Top badges -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2">
+        <span
+          v-if="matchPercent !== null"
+          class="px-2 py-0.5 rounded bg-[#4d7c5b] text-[#fbf8f2] font-mono text-[11px] font-semibold shadow-xs"
         >
-          &#10005;
-        </button>
+          {{ matchPercent }}%
+        </span>
+        <span v-else />
+
+        <span
+          v-if="formattedRating"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#181512]/80 text-[#f2b84b] font-mono text-[11px] font-semibold border border-white/10"
+        >
+          &#9733; {{ formattedRating }}
+        </span>
+      </div>
+
+      <!-- Quick Actions -->
+      <div
+        v-if="isAuthenticated"
+        class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+        @click.prevent.stop
+      >
         <button
-          v-if="isAuthenticated"
           type="button"
-          class="icon-btn"
-          :class="{ active: inWatchlist }"
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold border transition cursor-pointer"
+          :class="
+            inWatchlist
+              ? 'bg-[#c84b31] border-[#c84b31] text-[#fbf8f2]'
+              : 'bg-[#181512]/80 border-white/15 text-[#f3ede2] hover:bg-[#c84b31]'
+          "
           :title="inWatchlist ? 'Remove from Watchlist' : 'Add to Watchlist'"
           :disabled="busy"
           @click="handleToggleWatchlist"
         >
           {{ inWatchlist ? '✓' : '+' }}
         </button>
+
         <button
-          v-if="isAuthenticated"
           type="button"
-          class="icon-btn"
-          :class="{ active: watched, 'active-watched': watched }"
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-xs border transition cursor-pointer"
+          :class="
+            watched
+              ? 'bg-[#4d7c5b] border-[#4d7c5b] text-[#fbf8f2]'
+              : 'bg-[#181512]/80 border-white/15 text-[#f3ede2] hover:bg-[#4d7c5b]'
+          "
           :title="watched ? 'Marked as Watched' : 'Mark as Watched'"
           :disabled="busy"
           @click="handleToggleWatched"
         >
           &#128065;
         </button>
+
+        <button
+          v-if="dismissible"
+          type="button"
+          class="w-8 h-8 rounded-lg bg-[#181512]/80 border border-white/15 text-[#f3ede2] hover:bg-[#a3331d] hover:border-[#a3331d] flex items-center justify-center text-xs transition cursor-pointer"
+          title="Not interested"
+          :disabled="busy"
+          @click="handleDismiss"
+        >
+          &#10005;
+        </button>
       </div>
     </router-link>
 
-    <div class="card-body">
-      <router-link :to="`/movies/${movie.id}`" class="movie-title" :title="movie.title">
+    <div class="p-3 flex flex-col gap-1">
+      <router-link
+        :to="`/movies/${movie.id}`"
+        class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2] truncate hover:text-[#c84b31] dark:hover:text-[#e87a58] transition"
+        :title="movie.title"
+      >
         {{ movie.title }}
       </router-link>
-      <div class="movie-meta">
-        <span>{{ releaseYear || '—' }}</span>
-        <span v-if="primaryGenre" class="meta-dot">&middot;</span>
-        <span v-if="primaryGenre" class="meta-genre">{{ primaryGenre }}</span>
+      <div class="flex items-center gap-1.5 text-xs text-[#6e6559] dark:text-[#a39788] truncate">
+        <span class="font-mono">{{ releaseYear || '—' }}</span>
+        <span v-if="primaryGenre">&middot;</span>
+        <span v-if="primaryGenre" class="truncate">{{ primaryGenre }}</span>
       </div>
-      <div v-if="showUserRating && movie.user_rating" class="user-rating-line">
-        Your rating: <span class="badge-rating">&#9733; {{ movie.user_rating }}/10</span>
+      <div
+        v-if="movie.match_reason"
+        class="mt-0.5 text-[11px] text-[#4d7c5b] dark:text-[#7db48d] truncate"
+        :title="movie.match_reason"
+      >
+        {{ movie.match_reason }}
+      </div>
+      <div v-if="showUserRating && movie.user_rating" class="mt-1 font-mono text-xs font-medium text-[#b45309] dark:text-[#f2b84b]">
+        &#9733; {{ movie.user_rating }}/10
       </div>
     </div>
   </article>
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
 import { useAuthStore } from '../stores/auth'
 import { useMoviesStore } from '../stores/movies'
 
@@ -105,13 +137,14 @@ export default {
     }
   },
   computed: {
-    ...mapState(useAuthStore, ['isAuthenticated']),
-    ...mapState(useMoviesStore, ['isInWatchlist', 'isWatched']),
+    isAuthenticated() {
+      return useAuthStore().isAuthenticated
+    },
     inWatchlist() {
-      return this.isInWatchlist(this.movie.id)
+      return useMoviesStore().isInWatchlist(this.movie.id)
     },
     watched() {
-      return this.isWatched(this.movie.id)
+      return useMoviesStore().isWatched(this.movie.id)
     },
     releaseYear() {
       if (!this.movie.release_date) return ''
@@ -137,11 +170,10 @@ export default {
     },
   },
   methods: {
-    ...mapActions(useMoviesStore, ['toggleWatchlist', 'toggleWatched']),
     async handleToggleWatchlist() {
       this.busy = true
       try {
-        await this.toggleWatchlist(this.movie)
+        await useMoviesStore().toggleWatchlist(this.movie)
       } finally {
         this.busy = false
       }
@@ -149,7 +181,7 @@ export default {
     async handleToggleWatched() {
       this.busy = true
       try {
-        await this.toggleWatched(this.movie)
+        await useMoviesStore().toggleWatched(this.movie)
       } finally {
         this.busy = false
       }
@@ -160,178 +192,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.movie-card {
-  display: flex;
-  flex-direction: column;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  transition: transform 0.18s ease, border-color 0.18s ease;
-}
-
-.movie-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-hover);
-}
-
-.poster-wrap {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  background: var(--surface-elevated);
-  overflow: hidden;
-}
-
-.poster-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.25s ease;
-}
-
-.movie-card:hover .poster-img {
-  transform: scale(1.03);
-}
-
-.poster-fallback {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  text-align: center;
-  background: var(--poster-fallback-bg);
-  color: var(--muted);
-}
-
-.fallback-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.poster-top {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  pointer-events: none;
-}
-
-.rating-pill {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: var(--overlay-bg);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--gold);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.star {
-  font-size: 0.74rem;
-}
-
-.quick-actions {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  display: flex;
-  gap: 6px;
-}
-
-.icon-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: var(--overlay-bg);
-  backdrop-filter: blur(6px);
-  color: #f8fafc;
-  font-size: 0.88rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-.icon-btn.dismiss-btn:hover:not(:disabled) {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
-}
-
-.icon-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-.icon-btn.active-watched {
-  background: var(--emerald);
-  border-color: var(--emerald);
-  color: #fff;
-}
-
-.card-body {
-  padding: 11px 12px 13px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.movie-title {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.movie-title:hover {
-  color: var(--accent);
-}
-
-.movie-meta {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.8rem;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.meta-genre {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-rating-line {
-  margin-top: 2px;
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-</style>

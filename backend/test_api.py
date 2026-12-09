@@ -493,6 +493,114 @@ class CinflixAPITestCase(unittest.TestCase):
         self.assertIsInstance(stats["top_genres"], list)
         self.assertEqual(body["user"]["email"], "user@cinflix.com")
 
+    def test_12_recommendation_modes_prompt_blend_together(self) -> None:
+        """Supports hybrid/hidden_gems/decade/language, prompt vibe search, blender, and watch together."""
+        token, _ = self._login("user@cinflix.com", "user123")
+
+        # 1. Hidden gems + decade + language + match_reason
+        gems_resp = self.client.get(
+            "/api/recommendations?mode=hidden_gems&decade=2010s&language=en&limit=6",
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(gems_resp.status_code, 200)
+        gems_movies = gems_resp.get_json()["movies"]
+        self.assertGreater(len(gems_movies), 0)
+        for m in gems_movies:
+            self.assertIn("match_reason", m)
+            self.assertGreaterEqual(m["vote_average"], 7.0)
+
+        # 2. Hybrid mode
+        hybrid_resp = self.client.get(
+            "/api/recommendations?mode=hybrid&limit=6",
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(hybrid_resp.status_code, 200)
+        self.assertGreater(len(hybrid_resp.get_json()["movies"]), 0)
+
+        # 3. Prompt / Vibe search
+        prompt_resp = self.client.post(
+            "/api/recommendations/prompt",
+            json={"prompt": "space exploration survival thriller", "limit": 6},
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(prompt_resp.status_code, 200)
+        prompt_movies = prompt_resp.get_json()["movies"]
+        self.assertEqual(len(prompt_movies), 6)
+        self.assertIn("match_reason", prompt_movies[0])
+
+        # 4. Movie Blender
+        catalog = self.client.get("/api/movies?per_page=2").get_json()["movies"]
+        blend_ids = [catalog[0]["id"], catalog[1]["id"]]
+        blend_resp = self.client.post(
+            "/api/recommendations/blend",
+            json={"movie_ids": blend_ids, "limit": 6},
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(blend_resp.status_code, 200)
+        blend_movies = blend_resp.get_json()["movies"]
+        self.assertEqual(len(blend_movies), 6)
+        for m in blend_movies:
+            self.assertNotIn(m["id"], blend_ids)
+
+        # 5. Watch Together (demo user + alice registered in test_02)
+        together_resp = self.client.post(
+            "/api/recommendations/together",
+            json={"partner": "alice", "limit": 6},
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(together_resp.status_code, 200)
+        together_data = together_resp.get_json()
+        self.assertEqual(together_data["partner"]["username"], "alice")
+        self.assertEqual(len(together_data["movies"]), 6)
+
+    def test_13_profile_update_and_detailed_admin_insights(self) -> None:
+        """Users can update profile details/password, and admin dashboard returns detailed insights."""
+        token, _ = self._login("alice@example.com", "password123")
+
+        # Update username + password
+        upd_resp = self.client.put(
+            "/api/auth/profile",
+            json={
+                "username": "alice_updated",
+                "email": "alice@example.com",
+                "current_password": "password123",
+                "new_password": "newpassword123",
+                "preferred_genres": ["Drama", "Thriller"],
+            },
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(upd_resp.status_code, 200)
+        self.assertEqual(upd_resp.get_json()["user"]["username"], "alice_updated")
+
+        # Verify login with new password works
+        new_token, _ = self._login("alice_updated", "newpassword123")
+        self.assertTrue(new_token)
+
+        # Detailed admin dashboard insights
+        admin_token, _ = self._login("admin@cinflix.com", "admin123")
+        dash_resp = self.client.get(
+            "/api/admin/dashboard",
+            headers=self._auth_headers(admin_token),
+        )
+        self.assertEqual(dash_resp.status_code, 200)
+        dash = dash_resp.get_json()
+        for key in (
+            "metrics",
+            "top_watchlisted",
+            "top_watched",
+            "top_rated",
+            "rating_distribution",
+            "genre_breakdown",
+            "language_breakdown",
+            "recent_reviews",
+            "users",
+        ):
+            self.assertIn(key, dash)
+        self.assertEqual(len(dash["rating_distribution"]), 10)
+        self.assertGreater(len(dash["genre_breakdown"]), 0)
+        self.assertGreater(len(dash["language_breakdown"]), 0)
+        self.assertIn("avg_platform_rating", dash["metrics"])
+
 
 if __name__ == "__main__":
     unittest.main()

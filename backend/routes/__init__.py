@@ -7,6 +7,7 @@ from routes.auth_routes import (
     LoginResource,
     MeResource,
     PreferencesResource,
+    ProfileUpdateResource,
     RegisterResource,
 )
 from routes.list_routes import (
@@ -23,7 +24,10 @@ from routes.movie_routes import (
     MovieSurpriseResource,
 )
 from routes.user_movie_routes import (
+    BlendRecommendationsResource,
+    PromptRecommendationsResource,
     RecommendationsResource,
+    TogetherRecommendationsResource,
     UserMovieStateResource,
     UserStatsResource,
     WatchedResource,
@@ -36,6 +40,7 @@ def register_routes(api: Api) -> None:
     api.add_resource(RegisterResource, "/api/auth/register")
     api.add_resource(LoginResource, "/api/auth/login")
     api.add_resource(MeResource, "/api/auth/me")
+    api.add_resource(ProfileUpdateResource, "/api/auth/profile")
     api.add_resource(PreferencesResource, "/api/auth/preferences")
 
     api.add_resource(GenreListResource, "/api/genres")
@@ -49,6 +54,11 @@ def register_routes(api: Api) -> None:
     api.add_resource(UserMovieStateResource, "/api/user/movies/<int:movie_id>")
     api.add_resource(UserStatsResource, "/api/user/stats")
     api.add_resource(RecommendationsResource, "/api/recommendations")
+    api.add_resource(PromptRecommendationsResource, "/api/recommendations/prompt")
+    api.add_resource(BlendRecommendationsResource, "/api/recommendations/blend")
+    api.add_resource(
+        TogetherRecommendationsResource, "/api/recommendations/together"
+    )
 
     api.add_resource(CustomListCollectionResource, "/api/lists")
     api.add_resource(CustomListDetailResource, "/api/lists/<int:list_id>")

@@ -113,6 +113,23 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    async updateProfile(payload) {
+      this.loading = true
+      this.error = null
+      try {
+        const data = await api.put('/auth/profile', payload)
+        if (data.user) {
+          this.user = data.user
+        }
+        return data
+      } catch (err) {
+        this.error = err.message || 'Failed to update profile'
+        throw err
+      } finally {
+        this.loading = false
+      }
+    },
+
     logout() {
       this.user = null
       this.token = null

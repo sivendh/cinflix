@@ -9,6 +9,7 @@ import RecommendationsView from '../views/user/RecommendationsView.vue'
 import WatchlistView from '../views/user/WatchlistView.vue'
 import WatchedView from '../views/user/WatchedView.vue'
 import ListsView from '../views/user/ListsView.vue'
+import ProfileEditView from '../views/user/ProfileEditView.vue'
 import ProfileView from '../views/user/ProfileView.vue'
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 import AdminAddMovieView from '../views/admin/AdminAddMovieView.vue'
@@ -47,6 +48,12 @@ const routes = [
     path: '/profile',
     name: 'profile',
     component: ProfileView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/profile/edit',
+    name: 'profile-edit',
+    component: ProfileEditView,
     meta: { requiresAuth: true },
   },
   {

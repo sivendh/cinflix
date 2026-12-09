@@ -1,80 +1,93 @@
 <template>
-  <div class="container page">
-    <div class="page-header">
+  <div class="cinflix-container py-8 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="page-title">Browse Movies</h1>
-        <p class="page-subtitle">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+          Browse Movies
+        </h1>
+        <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
           {{ total > 0 ? `${total.toLocaleString()} titles available` : 'Discover films across genres' }}
         </p>
       </div>
-
       <button
         type="button"
-        class="btn btn-secondary"
+        class="btn-secondary !border-[#d9b8ae] dark:!border-[#61392d] !text-[#c84b31] dark:!text-[#e87a58]"
         :disabled="surpriseBusy"
         @click="handleSurprise"
       >
         <span>&#10024;</span>
-        {{ surpriseBusy ? 'Picking a film...' : 'Surprise Me' }}
+        <span>{{ surpriseBusy ? 'Picking...' : 'Surprise Me' }}</span>
       </button>
     </div>
 
-    <section class="filters-bar">
-      <form class="search-form" @submit.prevent="applySearch">
-        <input
-          v-model.trim="search"
-          type="search"
-          class="input search-input"
-          placeholder="Search by title or keyword..."
-        />
-        <button type="submit" class="btn btn-primary">Search</button>
+    <!-- Search & Filters -->
+    <section class="cinflix-card p-4 space-y-3">
+      <form class="flex flex-col sm:flex-row gap-2.5" @submit.prevent="applySearch">
+        <div class="relative flex-1">
+          <svg
+            class="w-4 h-4 text-[#8c8274] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            v-model.trim="search"
+            type="search"
+            class="cinflix-input !pl-10"
+            placeholder="Search by title or keyword..."
+          />
+        </div>
+        <button type="submit" class="btn-primary shrink-0">Search</button>
       </form>
 
-      <div class="filter-controls">
-        <select v-model="selectedGenre" class="select filter-select" @change="onFilterChange">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <select v-model="selectedGenre" class="cinflix-select" @change="onFilterChange">
           <option value="">All Genres</option>
           <option v-for="g in genres" :key="g" :value="g">{{ g }}</option>
         </select>
 
-        <select v-model="language" class="select filter-select" @change="onFilterChange">
+        <select v-model="language" class="cinflix-select" @change="onFilterChange">
           <option value="">All Languages</option>
           <option v-for="lang in languages" :key="lang" :value="lang">
-            {{ String(lang).toUpperCase() }}
+            {{ lang.toUpperCase() }}
           </option>
         </select>
 
-        <select v-model="minRating" class="select filter-select" @change="onFilterChange">
+        <select v-model="minRating" class="cinflix-select" @change="onFilterChange">
           <option value="">Any Rating</option>
           <option value="5">5+ &#9733;</option>
           <option value="6">6+ &#9733;</option>
           <option value="7">7+ &#9733;</option>
           <option value="8">8+ &#9733;</option>
-          <option value="9">9+ &#9733;</option>
         </select>
 
-        <div class="year-range">
+        <div class="flex items-center gap-1.5">
           <input
-            v-model.number="yearFrom"
+            v-model="yearFrom"
             type="number"
             min="1900"
             max="2030"
-            class="input year-input"
             placeholder="From yr"
+            class="cinflix-input !w-24 !py-2"
             @change="onFilterChange"
           />
-          <span class="year-sep">&ndash;</span>
+          <span class="text-[#8c8274] text-xs">–</span>
           <input
-            v-model.number="yearTo"
+            v-model="yearTo"
             type="number"
             min="1900"
             max="2030"
-            class="input year-input"
             placeholder="To yr"
+            class="cinflix-input !w-24 !py-2"
             @change="onFilterChange"
           />
         </div>
 
-        <select v-model="sortBy" class="select filter-select" @change="onFilterChange">
+        <select v-model="sortBy" class="cinflix-select sm:ml-auto" @change="onFilterChange">
           <option value="popularity">Most Popular</option>
           <option value="vote_average">Highest Rated</option>
           <option value="release_date">Newest</option>
@@ -83,11 +96,16 @@
       </div>
     </section>
 
-    <div v-if="genres.length" class="genre-strip">
+    <!-- Quick Genre Strip -->
+    <div v-if="genres.length" class="flex items-center gap-2 overflow-x-auto pb-1">
       <button
         type="button"
-        class="strip-pill"
-        :class="{ active: selectedGenre === '' }"
+        class="px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 border transition cursor-pointer"
+        :class="
+          selectedGenre === ''
+            ? 'bg-[#c84b31] dark:bg-[#d95d39] border-[#c84b31] dark:border-[#d95d39] text-[#fbf8f2]'
+            : 'bg-[#fbf8f2] dark:bg-[#221e19] border-[#dfd5c5] dark:border-[#383129] text-[#5c5347] dark:text-[#a39788] hover:border-[#c84b31]'
+        "
         @click="selectGenre('')"
       >
         All
@@ -96,46 +114,57 @@
         v-for="g in genres.slice(0, 12)"
         :key="g"
         type="button"
-        class="strip-pill"
-        :class="{ active: selectedGenre === g }"
+        class="px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0 border transition cursor-pointer"
+        :class="
+          selectedGenre === g
+            ? 'bg-[#c84b31] dark:bg-[#d95d39] border-[#c84b31] dark:border-[#d95d39] text-[#fbf8f2]'
+            : 'bg-[#fbf8f2] dark:bg-[#221e19] border-[#dfd5c5] dark:border-[#383129] text-[#5c5347] dark:text-[#a39788] hover:border-[#c84b31]'
+        "
         @click="selectGenre(g)"
       >
         {{ g }}
       </button>
     </div>
 
-    <div v-if="error" class="alert alert-error" style="margin-bottom: 20px">
+    <div
+      v-if="error"
+      class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-4 py-3 text-sm text-[#a3331d] dark:text-[#f08c78]"
+    >
       {{ error }}
     </div>
 
-    <div v-if="loading" class="spinner-wrap">
-      <div class="spinner"></div>
+    <div v-if="loading" class="py-20 flex justify-center">
+      <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
     </div>
 
-    <div v-else-if="movies.length === 0" class="empty-state">
-      <h3>No movies found</h3>
-      <p>Try adjusting your search query or clearing the active filters.</p>
-      <button type="button" class="btn" @click="resetFilters">Reset filters</button>
+    <div v-else-if="movies.length === 0" class="cinflix-card p-12 text-center space-y-3">
+      <h3 class="text-lg font-semibold text-[#1f1c18] dark:text-[#f3ede2]">No movies found</h3>
+      <p class="text-sm text-[#6e6559] dark:text-[#a39788]">
+        Try adjusting your search query or clearing filters.
+      </p>
+      <button type="button" class="btn-secondary" @click="resetFilters">Reset filters</button>
     </div>
 
     <template v-else>
-      <div class="movie-grid">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
         <MovieCard v-for="movie in movies" :key="movie.id" :movie="movie" />
       </div>
 
-      <nav v-if="totalPages > 1" class="pagination" aria-label="Pagination">
+      <nav v-if="totalPages > 1" class="pt-4 flex items-center justify-center gap-3" aria-label="Pagination">
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn-secondary !py-1.5 !px-3.5 text-xs"
           :disabled="page <= 1"
           @click="goToPage(page - 1)"
         >
           Previous
         </button>
-        <span class="page-info">Page {{ page }} of {{ totalPages }}</span>
+        <span class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">
+          Page {{ page }} of {{ totalPages }}
+        </span>
         <button
           type="button"
-          class="btn btn-sm"
+          class="btn-secondary !py-1.5 !px-3.5 text-xs"
           :disabled="page >= totalPages"
           @click="goToPage(page + 1)"
         >
@@ -235,7 +264,7 @@ export default {
           this.$router.push(`/movies/${movie.id}`)
         }
       } catch {
-        // ignore if none found
+        // ignore
       } finally {
         this.surpriseBusy = false
       }
@@ -272,91 +301,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.filters-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.search-form {
-  display: flex;
-  gap: 8px;
-  flex: 1 1 280px;
-  max-width: 420px;
-}
-
-.filter-controls {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.filter-select {
-  width: auto;
-  min-width: 132px;
-}
-
-.year-range {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.year-input {
-  width: 86px;
-}
-
-.year-sep {
-  color: var(--muted);
-}
-
-.genre-strip {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 8px;
-  margin-bottom: 20px;
-}
-
-.strip-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.strip-pill:hover {
-  border-color: var(--border-hover);
-  color: var(--text);
-}
-
-.strip-pill.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-.pagination {
-  margin-top: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-
-.page-info {
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-</style>

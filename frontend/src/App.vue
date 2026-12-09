@@ -1,14 +1,13 @@
 <template>
-  <div class="app-shell">
+  <div class="min-h-screen flex flex-col">
     <Navbar />
-    <main>
+    <main class="flex-1">
       <router-view />
     </main>
   </div>
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
 import { useAuthStore } from './stores/auth'
 import { useMoviesStore } from './stores/movies'
 import Navbar from './components/Navbar.vue'
@@ -18,23 +17,18 @@ export default {
   components: {
     Navbar,
   },
-  computed: {
-    ...mapState(useAuthStore, ['token', 'isAuthenticated']),
-  },
   async mounted() {
     const savedTheme = localStorage.getItem('cinflix_theme') || 'dark'
     document.documentElement.setAttribute('data-theme', savedTheme)
 
-    if (this.token) {
-      await this.fetchMe()
-      if (this.isAuthenticated) {
-        await Promise.all([this.fetchWatchlist(), this.fetchWatched()])
+    const auth = useAuthStore()
+    if (auth.token) {
+      await auth.fetchMe()
+      if (auth.isAuthenticated) {
+        const movies = useMoviesStore()
+        await Promise.all([movies.fetchWatchlist(), movies.fetchWatched()])
       }
     }
-  },
-  methods: {
-    ...mapActions(useAuthStore, ['fetchMe']),
-    ...mapActions(useMoviesStore, ['fetchWatchlist', 'fetchWatched']),
   },
 }
 </script>

@@ -1,67 +1,81 @@
 <template>
-  <div class="container page auth-page">
-    <div class="card auth-card">
-      <h1 class="auth-title">Create your account</h1>
-      <p class="auth-subtitle">Pick your favorite genres to get personalized recommendations right away.</p>
-
-      <div v-if="error" class="alert alert-error" style="margin-bottom: 16px">
-        {{ error }}
+  <div class="cinflix-container py-10 flex justify-center">
+    <div class="cinflix-card w-full max-w-lg p-7 space-y-6">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Create account</h1>
+        <p class="text-sm text-[#6e6559] dark:text-[#a39788]">
+          Pick your favorite genres to get personalized recommendations right away.
+        </p>
       </div>
 
-      <form class="auth-form" @submit.prevent="handleSubmit">
-        <div class="form-group">
-          <label class="form-label" for="reg-username">Username</label>
+      <form class="space-y-4" @submit.prevent="handleSubmit">
+        <div
+          v-if="error"
+          class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3.5 py-2.5 text-sm text-[#a3331d] dark:text-[#f08c78]"
+        >
+          {{ error }}
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="reg-username">
+            Username
+          </label>
           <input
             id="reg-username"
             v-model.trim="username"
             type="text"
-            class="input"
+            class="cinflix-input"
             placeholder="Choose a username"
             required
-            autocomplete="username"
           />
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="reg-email">Email</label>
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="reg-email">
+            Email
+          </label>
           <input
             id="reg-email"
             v-model.trim="email"
             type="email"
-            class="input"
+            class="cinflix-input"
             placeholder="you@example.com"
             required
-            autocomplete="email"
           />
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="reg-password">Password</label>
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="reg-password">
+            Password
+          </label>
           <input
             id="reg-password"
             v-model="password"
             type="password"
-            class="input"
+            class="cinflix-input"
             placeholder="Create a password"
+            minlength="4"
             required
-            minlength="6"
-            autocomplete="new-password"
           />
         </div>
 
-        <div v-if="genres.length" class="form-group">
-          <label class="form-label">Preferred Genres (optional)</label>
+        <div v-if="genres.length" class="space-y-2">
+          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]">
+            Preferred Genres (optional)
+          </label>
           <GenrePicker v-model="selectedGenres" :genres="genres" />
         </div>
 
-        <button type="submit" class="btn btn-primary submit-btn" :disabled="loading">
+        <button type="submit" class="btn-primary w-full" :disabled="loading">
           {{ loading ? 'Creating account...' : 'Create Account' }}
         </button>
       </form>
 
-      <p class="auth-footer">
+      <p class="text-center text-xs text-[#6e6559] dark:text-[#a39788]">
         Already have an account?
-        <router-link to="/login" class="link-accent">Sign in</router-link>
+        <router-link to="/login" class="font-semibold text-[#c84b31] dark:text-[#e87a58] hover:underline">
+          Sign in
+        </router-link>
       </p>
     </div>
   </div>
@@ -119,53 +133,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.auth-page {
-  display: flex;
-  justify-content: center;
-  padding-top: 36px;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 520px;
-  padding: 28px;
-}
-
-.auth-title {
-  margin: 0 0 6px;
-  font-size: 1.45rem;
-  font-weight: 700;
-}
-
-.auth-subtitle {
-  margin: 0 0 22px;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.submit-btn {
-  margin-top: 4px;
-  width: 100%;
-  padding: 11px 16px;
-}
-
-.auth-footer {
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: 0.86rem;
-  color: var(--muted);
-}
-
-.link-accent {
-  color: var(--accent);
-  font-weight: 500;
-}
-</style>

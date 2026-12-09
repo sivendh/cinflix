@@ -98,3 +98,55 @@ class PreferencesResource(Resource):
         user.preferred_genres = ", ".join(parse_genres(data.get("preferred_genres")))
         db.session.commit()
         return {"user": user.to_dict()}, 200
+
+
+class ProfileUpdateResource(Resource):
+    """Update authenticated user's username, email, preferred genres, and optional password."""
+
+    @jwt_required()
+    def put(self):
+        user_id = get_required_user_id()
+        user, err = get_user_or_404(user_id)
+        if err is not None:
+            return err
+
+        data = request.get_json(silent=True) or {}
+        username = (data.get("username") or "").strip()
+        email = (data.get("email") or "").strip().lower()
+
+        if "username" in data:
+            if not username:
+                return {"message": "username cannot be empty"}, 400
+            dup_user = User.query.filter(
+                User.username == username, User.id != user.id
+            ).first()
+            if dup_user:
+                return {"message": "Username is already taken"}, 409
+            user.username = username
+
+        if "email" in data:
+            if not email:
+                return {"message": "email cannot be empty"}, 400
+            dup_email = User.query.filter(
+                func.lower(User.email) == email, User.id != user.id
+            ).first()
+            if dup_email:
+                return {"message": "Email is already taken"}, 409
+            user.email = email
+
+        if "preferred_genres" in data:
+            user.preferred_genres = ", ".join(
+                parse_genres(data.get("preferred_genres"))
+            )
+
+        new_password = data.get("new_password") or ""
+        if new_password:
+            current_password = data.get("current_password") or ""
+            if not current_password or not user.check_password(current_password):
+                return {"message": "Current password is incorrect"}, 400
+            if len(new_password) < 4:
+                return {"message": "New password must be at least 4 characters"}, 400
+            user.set_password(new_password)
+
+        db.session.commit()
+        return {"user": user.to_dict(), "message": "Profile updated"}, 200

@@ -1,131 +1,118 @@
 <template>
-  <header class="navbar">
-    <div class="container navbar-inner">
-      <div class="navbar-left">
-        <router-link to="/" class="brand">
-          <span class="brand-mark">C</span>
-          <span>Cinflix</span>
+  <header class="sticky top-0 z-40 border-b border-[#dfd5c5] dark:border-[#332c24] bg-[#f6f1e7]/90 dark:bg-[#181512]/90 backdrop-blur-md">
+    <div class="cinflix-container h-15 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-6 min-w-0">
+        <router-link to="/" class="flex items-center gap-2.5 shrink-0 group">
+          <span class="w-8 h-8 rounded-lg bg-[#c84b31] dark:bg-[#d95d39] text-[#fbf8f2] font-mono font-bold text-sm flex items-center justify-center border border-[#a83822] dark:border-[#b84727] group-hover:scale-105 transition">
+            C
+          </span>
+          <span class="text-lg font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+            Cinflix
+          </span>
         </router-link>
 
-        <nav class="nav-links" aria-label="Main navigation">
-          <router-link to="/" class="nav-link" exact-active-class="active">
+        <nav class="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          <router-link
+            to="/"
+            class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
+            exact-active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
+          >
             Browse
           </router-link>
-          <router-link
-            v-if="isAuthenticated"
-            to="/recommendations"
-            class="nav-link"
-            active-class="active"
-          >
-            For You
-          </router-link>
-          <router-link
-            v-if="isAuthenticated"
-            to="/watchlist"
-            class="nav-link"
-            active-class="active"
-          >
-            Watchlist
-          </router-link>
-          <router-link
-            v-if="isAuthenticated"
-            to="/watched"
-            class="nav-link"
-            active-class="active"
-          >
-            Watched
-          </router-link>
-          <router-link
-            v-if="isAuthenticated"
-            to="/lists"
-            class="nav-link"
-            active-class="active"
-          >
-            Lists
-          </router-link>
-          <router-link
-            v-if="isAuthenticated"
-            to="/profile"
-            class="nav-link"
-            active-class="active"
-          >
-            Profile
-          </router-link>
-          <router-link
-            v-if="isAdmin"
-            to="/admin"
-            class="nav-link nav-link-admin"
-            exact-active-class="active"
-          >
-            Admin
-          </router-link>
-          <router-link
-            v-if="isAdmin"
-            to="/admin/add"
-            class="nav-link nav-link-admin"
-            active-class="active"
-          >
-            + Add Movie
-          </router-link>
+          <template v-if="isAuthenticated">
+            <router-link
+              to="/recommendations"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
+              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
+            >
+              For You
+            </router-link>
+            <router-link
+              to="/watchlist"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
+              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
+            >
+              Watchlist
+            </router-link>
+            <router-link
+              to="/watched"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
+              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
+            >
+              Watched
+            </router-link>
+            <router-link
+              to="/lists"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
+              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
+            >
+              Lists
+            </router-link>
+            <router-link
+              to="/profile"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
+              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
+            >
+              Profile
+            </router-link>
+          </template>
+          <template v-if="isAdmin">
+            <router-link
+              to="/admin"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#4d7c5b] dark:text-[#7db48d] hover:bg-[#e5ede7] dark:hover:bg-[#222d25] transition"
+              exact-active-class="!bg-[#dbe7de] dark:!bg-[#27362b] font-semibold"
+            >
+              Admin
+            </router-link>
+            <router-link
+              to="/admin/add"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#4d7c5b] dark:text-[#7db48d] hover:bg-[#e5ede7] dark:hover:bg-[#222d25] transition"
+              active-class="!bg-[#dbe7de] dark:!bg-[#27362b] font-semibold"
+            >
+              + Add Movie
+            </router-link>
+          </template>
         </nav>
       </div>
 
-      <div class="navbar-right">
+      <div class="flex items-center gap-2.5 shrink-0">
         <button
           type="button"
-          class="theme-toggle"
+          class="w-9 h-9 rounded-lg border border-[#d6cbb9] dark:border-[#3d352c] bg-[#fbf8f2] dark:bg-[#221e19] hover:bg-[#efe8da] dark:hover:bg-[#2e2821] flex items-center justify-center text-[#5c5347] dark:text-[#cfc4b4] transition cursor-pointer"
           :title="theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
           :aria-label="theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
           @click="toggleTheme"
         >
-          <svg
-            v-if="theme === 'dark'"
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="5" />
-            <line x1="12" y1="1" x2="12" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="23" />
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-            <line x1="1" y1="12" x2="3" y2="12" />
-            <line x1="21" y1="12" x2="23" y2="12" />
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          <svg v-if="theme === 'dark'" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
           </svg>
-          <svg
-            v-else
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
+          <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
           </svg>
         </button>
 
         <template v-if="isAuthenticated">
-          <router-link to="/profile" class="user-pill">
-            {{ user ? user.username : 'Account' }}
-            <span v-if="isAdmin" class="admin-tag">Admin</span>
+          <router-link
+            to="/profile"
+            class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#fbf8f2] dark:bg-[#221e19] border border-[#d6cbb9] dark:border-[#3d352c] text-xs font-medium text-[#2c2721] dark:text-[#e8dfd1]"
+          >
+            <span>{{ user ? user.username : 'User' }}</span>
+            <span v-if="isAdmin" class="px-1.5 py-0.5 rounded bg-[#c84b31] dark:bg-[#d95d39] text-[#fbf8f2] font-mono text-[10px] font-bold uppercase tracking-wider">
+              Admin
+            </span>
           </router-link>
-          <button type="button" class="btn btn-ghost btn-sm" @click="handleLogout">
+          <button type="button" class="btn-secondary !py-1.5 !px-3 text-xs" @click="handleLogout">
             Logout
           </button>
         </template>
         <template v-else>
-          <router-link to="/login" class="btn btn-ghost btn-sm">Login</router-link>
-          <router-link to="/register" class="btn btn-primary btn-sm">Register</router-link>
+          <router-link to="/login" class="btn-secondary !py-1.5 !px-3.5 text-xs">
+            Sign In
+          </router-link>
+          <router-link to="/register" class="btn-primary !py-1.5 !px-3.5 text-xs">
+            Sign Up
+          </router-link>
         </template>
       </div>
     </div>
@@ -133,174 +120,41 @@
 </template>
 
 <script>
-import { mapState, mapActions } from 'pinia'
 import { useAuthStore } from '../stores/auth'
+import { useMoviesStore } from '../stores/movies'
 
 export default {
   name: 'Navbar',
   data() {
     return {
-      theme: 'dark',
+      theme: localStorage.getItem('cinflix_theme') || 'dark',
     }
   },
   computed: {
-    ...mapState(useAuthStore, ['user', 'isAuthenticated', 'isAdmin']),
-  },
-  mounted() {
-    const saved = localStorage.getItem('cinflix_theme')
-    this.theme = saved === 'light' || saved === 'dark' ? saved : 'dark'
-    document.documentElement.setAttribute('data-theme', this.theme)
+    user() {
+      return useAuthStore().user
+    },
+    isAuthenticated() {
+      return useAuthStore().isAuthenticated
+    },
+    isAdmin() {
+      return useAuthStore().isAdmin
+    },
   },
   methods: {
-    ...mapActions(useAuthStore, ['logout']),
     toggleTheme() {
-      this.theme = this.theme === 'dark' ? 'light' : 'dark'
-      localStorage.setItem('cinflix_theme', this.theme)
-      document.documentElement.setAttribute('data-theme', this.theme)
+      const next = this.theme === 'dark' ? 'light' : 'dark'
+      this.theme = next
+      document.documentElement.setAttribute('data-theme', next)
+      localStorage.setItem('cinflix_theme', next)
     },
     handleLogout() {
-      this.logout()
-      this.$router.push('/')
+      useAuthStore().logout()
+      const movies = useMoviesStore()
+      movies.watchlist = []
+      movies.watched = []
+      this.$router.push('/login')
     },
   },
 }
 </script>
-
-<style scoped>
-.navbar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  height: 64px;
-  background: var(--navbar-bg);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-}
-
-.navbar-inner {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.navbar-left {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-width: 0;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  flex-shrink: 0;
-}
-
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: linear-gradient(135deg, var(--accent), var(--secondary));
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
-.nav-links {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-}
-
-.nav-link {
-  padding: 6px 11px;
-  border-radius: var(--radius-sm);
-  font-size: 0.87rem;
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.nav-link:hover {
-  color: var(--text);
-  background: var(--surface);
-}
-
-.nav-link.active {
-  color: var(--text);
-  background: var(--surface-elevated);
-}
-
-.nav-link-admin {
-  color: var(--secondary);
-}
-
-.navbar-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.theme-toggle {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.theme-toggle:hover {
-  color: var(--text);
-  border-color: var(--border-hover);
-  background: var(--surface-elevated);
-}
-
-.user-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.86rem;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.admin-tag {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  font-size: 0.68rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-@media (max-width: 820px) {
-  .navbar-left {
-    gap: 12px;
-  }
-
-  .user-pill {
-    display: none;
-  }
-}
-</style>

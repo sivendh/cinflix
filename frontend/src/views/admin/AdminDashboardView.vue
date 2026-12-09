@@ -1,90 +1,240 @@
 <template>
-  <div class="container page">
-    <div class="page-header">
+  <div class="cinflix-container py-8 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="page-title">Admin Dashboard</h1>
-        <p class="page-subtitle">Platform metrics, catalog highlights, and user overview.</p>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+          Admin Insights
+        </h1>
+        <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
+          Catalog analytics, engagement breakdown, ratings distribution, and user activity.
+        </p>
       </div>
-      <router-link to="/admin/add" class="btn btn-primary">+ Add Movie</router-link>
+      <div class="flex items-center gap-2">
+        <button type="button" class="btn-secondary !py-2 !px-3.5 text-xs" :disabled="loading" @click="loadDashboard">
+          Refresh
+        </button>
+        <router-link to="/admin/add" class="btn-primary !py-2 !px-4 text-xs">+ Add Movie</router-link>
+      </div>
     </div>
 
-    <div v-if="error" class="alert alert-error" style="margin-bottom: 20px">
+    <div
+      v-if="error"
+      class="rounded-lg border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-4 py-3 text-sm text-[#a3331d] dark:text-[#f08c78]"
+    >
       {{ error }}
     </div>
 
-    <div v-if="loading" class="spinner-wrap">
-      <div class="spinner"></div>
+    <div v-if="loading" class="py-20 flex justify-center">
+      <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
     </div>
 
     <template v-else-if="dashboard">
-      <section class="metrics-grid">
-        <div class="card metric-card">
-          <span class="metric-label">Total Movies</span>
-          <strong class="metric-value">{{ metrics.total_movies ?? 0 }}</strong>
+      <!-- KPI Grid -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Movies</span>
+          <strong class="block font-mono text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ (metrics.total_movies ?? 0).toLocaleString() }}
+          </strong>
         </div>
-        <div class="card metric-card">
-          <span class="metric-label">Users</span>
-          <strong class="metric-value">{{ metrics.total_users ?? 0 }}</strong>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Users</span>
+          <strong class="block font-mono text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ metrics.total_users ?? 0 }}
+          </strong>
         </div>
-        <div class="card metric-card">
-          <span class="metric-label">Ratings</span>
-          <strong class="metric-value">{{ metrics.total_ratings ?? 0 }}</strong>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Watched</span>
+          <strong class="block font-mono text-xl font-bold text-[#4d7c5b] dark:text-[#7db48d]">
+            {{ metrics.total_watched ?? 0 }}
+          </strong>
         </div>
-        <div class="card metric-card">
-          <span class="metric-label">Reviews</span>
-          <strong class="metric-value">{{ metrics.total_reviews ?? 0 }}</strong>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Watchlist</span>
+          <strong class="block font-mono text-xl font-bold text-[#c84b31] dark:text-[#e87a58]">
+            {{ metrics.total_watchlist ?? 0 }}
+          </strong>
         </div>
-        <div class="card metric-card">
-          <span class="metric-label">Lists</span>
-          <strong class="metric-value">{{ metrics.total_lists ?? 0 }}</strong>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Ratings</span>
+          <strong class="block font-mono text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ metrics.total_ratings ?? 0 }}
+          </strong>
+        </div>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Avg Rating</span>
+          <strong class="block font-mono text-xl font-bold text-[#b45309] dark:text-[#f2b84b]">
+            {{ metrics.avg_platform_rating ? Number(metrics.avg_platform_rating).toFixed(1) : '—' }}
+          </strong>
+        </div>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Reviews</span>
+          <strong class="block font-mono text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ metrics.total_reviews ?? 0 }}
+          </strong>
+        </div>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Lists</span>
+          <strong class="block font-mono text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            {{ metrics.total_lists ?? 0 }}
+          </strong>
         </div>
       </section>
 
-      <section class="tables-grid">
-        <div class="card panel-card">
-          <h2 class="panel-title">Top Watchlisted</h2>
-          <div v-if="topWatchlisted.length === 0" class="panel-empty">No data yet.</div>
-          <table v-else class="data-table">
+      <!-- Insights Charts Row -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Rating Distribution (1-10) -->
+        <div class="cinflix-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Rating Distribution</h2>
+            <span class="font-mono text-xs text-[#6e6559] dark:text-[#a39788]">1–10 scale</span>
+          </div>
+          <div class="h-36 flex items-end gap-2 pt-2">
+            <div
+              v-for="bucket in ratingDistribution"
+              :key="bucket.rating"
+              class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end"
+            >
+              <span class="font-mono text-[10px] text-[#6e6559] dark:text-[#a39788]">
+                {{ bucket.count || '' }}
+              </span>
+              <div
+                class="w-full rounded-t bg-[#c84b31] dark:bg-[#d95d39] transition-all"
+                :style="{ height: barHeight(bucket.count, maxRatingCount) }"
+                :title="`Rating ${bucket.rating}: ${bucket.count}`"
+              />
+              <span class="font-mono text-[11px] font-medium text-[#4f463b] dark:text-[#cfc4b4]">
+                {{ bucket.rating }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Genres Breakdown -->
+        <div class="cinflix-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Top Catalog Genres</h2>
+            <span class="font-mono text-xs text-[#6e6559] dark:text-[#a39788]">titles / watched</span>
+          </div>
+          <div class="space-y-2.5">
+            <div v-for="g in genreBreakdown.slice(0, 7)" :key="g.genre" class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-[#2c2721] dark:text-[#e8dfd1]">{{ g.genre }}</span>
+                <span class="font-mono text-[#6e6559] dark:text-[#a39788]">
+                  {{ g.movie_count.toLocaleString() }}
+                  <span v-if="g.watched_count" class="text-[#4d7c5b] dark:text-[#7db48d]">
+                    ({{ g.watched_count }} watched)
+                  </span>
+                </span>
+              </div>
+              <div class="h-1.5 rounded-full bg-[#ebe3d3] dark:bg-[#2c2620] overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-[#4d7c5b] dark:bg-[#7db48d]"
+                  :style="{ width: pctWidth(g.movie_count, maxGenreCount) }"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Language Breakdown -->
+        <div class="cinflix-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Catalog Languages</h2>
+            <span class="font-mono text-xs text-[#6e6559] dark:text-[#a39788]">Top 8</span>
+          </div>
+          <div class="space-y-2.5">
+            <div v-for="lang in languageBreakdown" :key="lang.language" class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-mono uppercase font-semibold text-[#2c2721] dark:text-[#e8dfd1]">
+                  {{ lang.language }}
+                </span>
+                <span class="font-mono text-[#6e6559] dark:text-[#a39788]">
+                  {{ lang.count.toLocaleString() }}
+                </span>
+              </div>
+              <div class="h-1.5 rounded-full bg-[#ebe3d3] dark:bg-[#2c2620] overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-[#b45309] dark:bg-[#f2b84b]"
+                  :style="{ width: pctWidth(lang.count, maxLanguageCount) }"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top Movies Tables -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="cinflix-card p-5 space-y-3">
+          <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Top Watchlisted</h2>
+          <div v-if="topWatchlisted.length === 0" class="text-xs text-[#8c8274]">No data yet.</div>
+          <table v-else class="w-full text-sm">
             <thead>
-              <tr>
-                <th>Movie</th>
-                <th class="num-col">Watchlists</th>
+              <tr class="border-b border-[#dfd5c5] dark:border-[#383129] text-left text-xs text-[#6e6559] dark:text-[#a39788]">
+                <th class="pb-2 font-medium">Movie</th>
+                <th class="pb-2 font-medium text-right">Saved</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="item in topWatchlisted" :key="item.id || item.movie_id">
-                <td>
-                  <router-link :to="`/movies/${item.id || item.movie_id}`" class="table-link">
+            <tbody class="divide-y divide-[#e9e1d3] dark:divide-[#302922]">
+              <tr v-for="item in topWatchlisted" :key="item.id">
+                <td class="py-2 pr-2 truncate max-w-[180px]">
+                  <router-link :to="`/movies/${item.id}`" class="font-medium text-[#2c2721] dark:text-[#e8dfd1] hover:text-[#c84b31] dark:hover:text-[#e87a58]">
                     {{ item.title }}
                   </router-link>
                 </td>
-                <td class="num-col">{{ item.watchlist_count ?? item.count ?? 0 }}</td>
+                <td class="py-2 text-right font-mono text-xs text-[#6e6559] dark:text-[#a39788]">
+                  {{ item.watchlist_count ?? 0 }}
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div class="card panel-card">
-          <h2 class="panel-title">Top Rated</h2>
-          <div v-if="topRated.length === 0" class="panel-empty">No data yet.</div>
-          <table v-else class="data-table">
+        <div class="cinflix-card p-5 space-y-3">
+          <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Most Watched</h2>
+          <div v-if="topWatched.length === 0" class="text-xs text-[#8c8274]">No data yet.</div>
+          <table v-else class="w-full text-sm">
             <thead>
-              <tr>
-                <th>Movie</th>
-                <th class="num-col">Avg Rating</th>
+              <tr class="border-b border-[#dfd5c5] dark:border-[#383129] text-left text-xs text-[#6e6559] dark:text-[#a39788]">
+                <th class="pb-2 font-medium">Movie</th>
+                <th class="pb-2 font-medium text-right">Watches</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="item in topRated" :key="item.id || item.movie_id">
-                <td>
-                  <router-link :to="`/movies/${item.id || item.movie_id}`" class="table-link">
+            <tbody class="divide-y divide-[#e9e1d3] dark:divide-[#302922]">
+              <tr v-for="item in topWatched" :key="item.id">
+                <td class="py-2 pr-2 truncate max-w-[180px]">
+                  <router-link :to="`/movies/${item.id}`" class="font-medium text-[#2c2721] dark:text-[#e8dfd1] hover:text-[#c84b31] dark:hover:text-[#e87a58]">
                     {{ item.title }}
                   </router-link>
                 </td>
-                <td class="num-col">
-                  <span class="badge-rating">
-                    &#9733; {{ Number(item.avg_rating ?? item.average_rating ?? item.vote_average ?? 0).toFixed(1) }}
-                  </span>
+                <td class="py-2 text-right font-mono text-xs text-[#4d7c5b] dark:text-[#7db48d]">
+                  {{ item.watched_count ?? 0 }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cinflix-card p-5 space-y-3">
+          <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Top User-Rated</h2>
+          <div v-if="topRated.length === 0" class="text-xs text-[#8c8274]">No data yet.</div>
+          <table v-else class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-[#dfd5c5] dark:border-[#383129] text-left text-xs text-[#6e6559] dark:text-[#a39788]">
+                <th class="pb-2 font-medium">Movie</th>
+                <th class="pb-2 font-medium text-right">Avg</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#e9e1d3] dark:divide-[#302922]">
+              <tr v-for="item in topRated" :key="item.id">
+                <td class="py-2 pr-2 truncate max-w-[180px]">
+                  <router-link :to="`/movies/${item.id}`" class="font-medium text-[#2c2721] dark:text-[#e8dfd1] hover:text-[#c84b31] dark:hover:text-[#e87a58]">
+                    {{ item.title }}
+                  </router-link>
+                </td>
+                <td class="py-2 text-right font-mono text-xs font-semibold text-[#b45309] dark:text-[#f2b84b]">
+                  &#9733; {{ Number(item.user_rating_avg ?? item.vote_average ?? 0).toFixed(1) }}
                 </td>
               </tr>
             </tbody>
@@ -92,31 +242,80 @@
         </div>
       </section>
 
-      <section class="card panel-card users-panel">
-        <h2 class="panel-title">Users</h2>
-        <div v-if="users.length === 0" class="panel-empty">No users found.</div>
-        <div v-else class="table-scroll">
-          <table class="data-table">
+      <!-- Recent Reviews -->
+      <section class="cinflix-card p-5 space-y-3">
+        <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Recent Community Reviews</h2>
+        <div v-if="recentReviews.length === 0" class="text-xs text-[#8c8274]">No reviews posted yet.</div>
+        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div
+            v-for="rev in recentReviews"
+            :key="rev.id"
+            class="rounded-lg border border-[#e9e1d3] dark:border-[#302922] bg-[#f2ece0]/60 dark:bg-[#1a1713]/60 p-3.5 space-y-1.5"
+          >
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div>
+                <strong class="text-[#1f1c18] dark:text-[#f3ede2]">{{ rev.username }}</strong>
+                <span class="text-[#6e6559] dark:text-[#a39788]"> on </span>
+                <router-link :to="`/movies/${rev.movie_id}`" class="font-semibold text-[#c84b31] dark:text-[#e87a58] hover:underline">
+                  {{ rev.movie_title }}
+                </router-link>
+              </div>
+              <span v-if="rev.rating" class="font-mono font-semibold text-[#b45309] dark:text-[#f2b84b]">
+                &#9733; {{ rev.rating }}/10
+              </span>
+            </div>
+            <p class="text-xs text-[#4f463b] dark:text-[#cfc4b4] leading-relaxed">{{ rev.review }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Users Directory -->
+      <section class="cinflix-card p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            Users ({{ filteredUsers.length }})
+          </h2>
+          <input
+            v-model.trim="userSearch"
+            type="search"
+            class="cinflix-input !w-64 !py-1.5 text-xs"
+            placeholder="Filter users by name or email..."
+          />
+        </div>
+        <div v-if="filteredUsers.length === 0" class="text-xs text-[#8c8274]">No matching users.</div>
+        <div v-else class="overflow-x-auto">
+          <table class="w-full text-sm">
             <thead>
-              <tr>
-                <th>Username</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th class="num-col">Watched</th>
-                <th class="num-col">Ratings</th>
+              <tr class="border-b border-[#dfd5c5] dark:border-[#383129] text-left text-xs text-[#6e6559] dark:text-[#a39788]">
+                <th class="pb-2.5 font-medium">Username</th>
+                <th class="pb-2.5 font-medium">Email</th>
+                <th class="pb-2.5 font-medium">Role</th>
+                <th class="pb-2.5 font-medium text-right">Watched</th>
+                <th class="pb-2.5 font-medium text-right">Watchlist</th>
+                <th class="pb-2.5 font-medium text-right">Ratings</th>
+                <th class="pb-2.5 font-medium text-right">Reviews</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="u in users" :key="u.id">
-                <td class="user-name">{{ u.username }}</td>
-                <td class="muted-cell">{{ u.email || '—' }}</td>
-                <td>
-                  <span class="role-pill" :class="{ 'role-admin': u.role === 'admin' || u.is_admin }">
-                    {{ u.role || (u.is_admin ? 'admin' : 'user') }}
+            <tbody class="divide-y divide-[#e9e1d3] dark:divide-[#302922]">
+              <tr v-for="u in filteredUsers" :key="u.id">
+                <td class="py-2.5 font-semibold text-[#1f1c18] dark:text-[#f3ede2]">{{ u.username }}</td>
+                <td class="py-2.5 text-xs text-[#6e6559] dark:text-[#a39788]">{{ u.email || '—' }}</td>
+                <td class="py-2.5">
+                  <span
+                    class="inline-block px-2 py-0.5 rounded-full font-mono text-[11px] font-semibold"
+                    :class="
+                      u.role === 'admin'
+                        ? 'bg-[#f3e6e2] dark:bg-[#33221d] text-[#a3331d] dark:text-[#e88c72]'
+                        : 'bg-[#ebe3d3] dark:bg-[#2c2620] text-[#5c5347] dark:text-[#a39788]'
+                    "
+                  >
+                    {{ u.role }}
                   </span>
                 </td>
-                <td class="num-col">{{ u.watched_count ?? 0 }}</td>
-                <td class="num-col">{{ u.ratings_count ?? u.rated_count ?? 0 }}</td>
+                <td class="py-2.5 text-right font-mono text-xs text-[#6e6559] dark:text-[#a39788]">{{ u.watched_count ?? 0 }}</td>
+                <td class="py-2.5 text-right font-mono text-xs text-[#6e6559] dark:text-[#a39788]">{{ u.watchlist_count ?? 0 }}</td>
+                <td class="py-2.5 text-right font-mono text-xs text-[#6e6559] dark:text-[#a39788]">{{ u.ratings_count ?? 0 }}</td>
+                <td class="py-2.5 text-right font-mono text-xs text-[#6e6559] dark:text-[#a39788]">{{ u.reviews_count ?? 0 }}</td>
               </tr>
             </tbody>
           </table>
@@ -136,24 +335,54 @@ export default {
       dashboard: null,
       loading: false,
       error: '',
+      userSearch: '',
     }
   },
   computed: {
     metrics() {
-      if (!this.dashboard) return {}
-      return this.dashboard.metrics || this.dashboard.counts || this.dashboard
+      return this.dashboard?.metrics || {}
     },
     topWatchlisted() {
-      if (!this.dashboard) return []
-      return this.dashboard.top_watchlisted || []
+      return this.dashboard?.top_watchlisted || []
+    },
+    topWatched() {
+      return this.dashboard?.top_watched || []
     },
     topRated() {
-      if (!this.dashboard) return []
-      return this.dashboard.top_rated || []
+      return this.dashboard?.top_rated || []
+    },
+    ratingDistribution() {
+      return this.dashboard?.rating_distribution || []
+    },
+    genreBreakdown() {
+      return this.dashboard?.genre_breakdown || []
+    },
+    languageBreakdown() {
+      return this.dashboard?.language_breakdown || []
+    },
+    recentReviews() {
+      return this.dashboard?.recent_reviews || []
     },
     users() {
-      if (!this.dashboard) return []
-      return this.dashboard.users || []
+      return this.dashboard?.users || []
+    },
+    filteredUsers() {
+      if (!this.userSearch) return this.users
+      const q = this.userSearch.toLowerCase()
+      return this.users.filter(
+        (u) =>
+          (u.username && u.username.toLowerCase().includes(q)) ||
+          (u.email && u.email.toLowerCase().includes(q))
+      )
+    },
+    maxRatingCount() {
+      return Math.max(1, ...this.ratingDistribution.map((b) => b.count || 0))
+    },
+    maxGenreCount() {
+      return Math.max(1, ...this.genreBreakdown.map((g) => g.movie_count || 0))
+    },
+    maxLanguageCount() {
+      return Math.max(1, ...this.languageBreakdown.map((l) => l.count || 0))
     },
   },
   async mounted() {
@@ -171,139 +400,15 @@ export default {
         this.loading = false
       }
     },
+    barHeight(count, max) {
+      if (!count) return '4px'
+      const pct = Math.max(10, Math.round((count / max) * 100))
+      return `${pct}%`
+    },
+    pctWidth(count, max) {
+      if (!count) return '0%'
+      return `${Math.max(4, Math.round((count / max) * 100))}%`
+    },
   },
 }
 </script>
-
-<style scoped>
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 14px;
-  margin-bottom: 24px;
-}
-
-.metric-card {
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.metric-label {
-  font-size: 0.8rem;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.metric-value {
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.tables-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-  margin-bottom: 24px;
-}
-
-.panel-card {
-  padding: 20px;
-}
-
-.panel-title {
-  margin: 0 0 14px;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.panel-empty {
-  color: var(--muted);
-  font-size: 0.88rem;
-  padding: 8px 0;
-}
-
-.table-scroll {
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-.data-table th,
-.data-table td {
-  padding: 10px 8px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-
-.data-table th {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.data-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.num-col {
-  text-align: right !important;
-  white-space: nowrap;
-}
-
-.table-link {
-  font-weight: 500;
-}
-
-.table-link:hover {
-  color: var(--accent);
-}
-
-.user-name {
-  font-weight: 600;
-}
-
-.muted-cell {
-  color: var(--muted);
-}
-
-.role-pill {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  background: var(--surface-elevated);
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.role-pill.role-admin {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-@media (max-width: 960px) {
-  .metrics-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .tables-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 600px) {
-  .metrics-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-</style>

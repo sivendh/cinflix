@@ -1,53 +1,64 @@
 <template>
-  <div class="container page auth-page">
-    <div class="card auth-card">
-      <h1 class="auth-title">Sign in to Cinflix</h1>
-      <p class="auth-subtitle">Access your watchlist, ratings, and personalized recommendations.</p>
-
-      <div v-if="error" class="alert alert-error" style="margin-bottom: 16px">
-        {{ error }}
+  <div class="cinflix-container py-12 flex justify-center">
+    <div class="cinflix-card w-full max-w-md p-7 space-y-6">
+      <div class="space-y-1">
+        <h1 class="text-2xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Sign in</h1>
+        <p class="text-sm text-[#6e6559] dark:text-[#a39788]">
+          Access your watchlist, ratings, and personalized picks.
+        </p>
       </div>
 
-      <form class="auth-form" @submit.prevent="handleSubmit">
-        <div class="form-group">
-          <label class="form-label" for="login-username">Username or Email</label>
+      <form class="space-y-4" @submit.prevent="handleSubmit">
+        <div
+          v-if="error"
+          class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3.5 py-2.5 text-sm text-[#a3331d] dark:text-[#f08c78]"
+        >
+          {{ error }}
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="login-username">
+            Username or Email
+          </label>
           <input
             id="login-username"
             v-model.trim="username"
             type="text"
-            class="input"
-            placeholder="e.g. demo or admin"
+            class="cinflix-input"
+            placeholder="e.g. demo or user@cinflix.com"
             required
-            autocomplete="username"
           />
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="login-password">Password</label>
+        <div class="space-y-1.5">
+          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="login-password">
+            Password
+          </label>
           <input
             id="login-password"
             v-model="password"
             type="password"
-            class="input"
-            placeholder="Enter your password"
+            class="cinflix-input"
+            placeholder="Enter password"
             required
-            autocomplete="current-password"
           />
         </div>
 
-        <button type="submit" class="btn btn-primary submit-btn" :disabled="loading">
+        <button type="submit" class="btn-primary w-full" :disabled="loading">
           {{ loading ? 'Signing in...' : 'Sign In' }}
         </button>
       </form>
 
-      <div class="demo-hint">
-        <span>Demo accounts:</span>
-        <code>demo / demo123</code> &middot; <code>admin / admin123</code>
+      <div class="rounded-xl bg-[#efe8da] dark:bg-[#26211c] p-3.5 text-xs text-[#6e6559] dark:text-[#a39788] space-y-1">
+        <div><strong class="text-[#2c2721] dark:text-[#e8dfd1]">Demo User:</strong> user@cinflix.com / user123</div>
+        <div><strong class="text-[#2c2721] dark:text-[#e8dfd1]">Admin:</strong> admin@cinflix.com / admin123</div>
       </div>
 
-      <p class="auth-footer">
-        Don't have an account?
-        <router-link to="/register" class="link-accent">Create one</router-link>
+      <p class="text-center text-xs text-[#6e6559] dark:text-[#a39788]">
+        New to Cinflix?
+        <router-link to="/register" class="font-semibold text-[#c84b31] dark:text-[#e87a58] hover:underline">
+          Create an account
+        </router-link>
       </p>
     </div>
   </div>
@@ -91,72 +102,3 @@ export default {
   },
 }
 </script>
-
-<style scoped>
-.auth-page {
-  display: flex;
-  justify-content: center;
-  padding-top: 48px;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  padding: 28px;
-}
-
-.auth-title {
-  margin: 0 0 6px;
-  font-size: 1.45rem;
-  font-weight: 700;
-}
-
-.auth-subtitle {
-  margin: 0 0 22px;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.submit-btn {
-  margin-top: 4px;
-  width: 100%;
-  padding: 11px 16px;
-}
-
-.demo-hint {
-  margin-top: 18px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  font-size: 0.8rem;
-  color: var(--muted);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-
-.demo-hint code {
-  color: var(--text);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.auth-footer {
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: 0.86rem;
-  color: var(--muted);
-}
-
-.link-accent {
-  color: var(--accent);
-  font-weight: 500;
-}
-</style>

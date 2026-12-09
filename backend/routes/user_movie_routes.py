@@ -156,6 +156,41 @@ class UserStatsResource(Resource):
         }, 200
 
 
+def _extract_user_signals(um_rows: list[UserMovie]) -> tuple[list[int], dict[int, float], list[int]]:
+    """Extract excluded IDs, positive weights, and negative IDs from UserMovie rows."""
+    excluded_ids = [
+        r.movie_id for r in um_rows if r.watched or r.not_interested
+    ]
+    positive_movie_weights: dict[int, float] = {}
+    negative_movie_ids: list[int] = []
+    for r in um_rows:
+        if r.not_interested or (r.rating is not None and r.rating <= 4):
+            negative_movie_ids.append(r.movie_id)
+        elif r.rating is not None and r.rating >= 8:
+            positive_movie_weights[r.movie_id] = 1.5
+        elif (
+            (r.rating is not None and 6 <= r.rating <= 7)
+            or (r.in_watchlist and (r.rating is None or r.rating >= 6))
+            or (r.watched and r.rating is None)
+        ):
+            positive_movie_weights[r.movie_id] = 1.0
+    return excluded_ids, positive_movie_weights, negative_movie_ids
+
+
+def _get_community_ratings() -> dict[int, float]:
+    """Aggregate average community rating per movie from UserMovie."""
+    from sqlalchemy import func
+    from models import db
+
+    rows = (
+        db.session.query(UserMovie.movie_id, func.avg(UserMovie.rating))
+        .filter(UserMovie.rating.isnot(None))
+        .group_by(UserMovie.movie_id)
+        .all()
+    )
+    return {int(mid): float(avg) for mid, avg in rows if avg is not None}
+
+
 class RecommendationsResource(Resource):
     """Return personalized ML movie recommendations for the current user."""
 
@@ -167,6 +202,9 @@ class RecommendationsResource(Resource):
         except ValueError:
             limit = 20
         genres_param = (request.args.get("genres") or "").strip()
+        decade = (request.args.get("decade") or "").strip() or None
+        language = (request.args.get("language") or "").strip() or None
+        mode = (request.args.get("mode") or "best").strip().lower()
 
         user, err = get_user_or_404(user_id)
         if err is not None:
@@ -179,40 +217,34 @@ class RecommendationsResource(Resource):
         )
 
         um_rows = UserMovie.query.filter_by(user_id=user_id).all()
-
-        excluded_ids = [
-            r.movie_id for r in um_rows if r.watched or r.not_interested
-        ]
+        excluded_ids, positive_movie_weights, negative_movie_ids = _extract_user_signals(
+            um_rows
+        )
         excluded_set = set(excluded_ids)
 
-        positive_movie_weights: dict[int, float] = {}
-        negative_movie_ids: list[int] = []
-        for r in um_rows:
-            if r.not_interested or (r.rating is not None and r.rating <= 4):
-                negative_movie_ids.append(r.movie_id)
-            elif r.rating is not None and r.rating >= 8:
-                positive_movie_weights[r.movie_id] = 1.5
-            elif (
-                (r.rating is not None and 6 <= r.rating <= 7)
-                or (r.in_watchlist and (r.rating is None or r.rating >= 6))
-                or (r.watched and r.rating is None)
-            ):
-                positive_movie_weights[r.movie_id] = 1.0
-
+        community_ratings = _get_community_ratings() if mode == "hybrid" else None
         recommender = get_recommender()
-        rec_pairs = recommender.recommend_for_user(
+        rec_triples = recommender.recommend_for_user(
             preferred_genres=preferred_genres,
             positive_movie_weights=positive_movie_weights,
             negative_movie_ids=negative_movie_ids,
             excluded_movie_ids=excluded_ids,
             limit=limit,
+            decade=decade,
+            language=language,
+            mode=mode,
+            community_ratings=community_ratings,
         )
 
-        if rec_pairs:
-            rec_ids = [mid for mid, _ in rec_pairs]
-            score_map = dict(rec_pairs)
+        if rec_triples:
+            rec_ids = [mid for mid, _, _ in rec_triples]
+            score_map = {mid: score for mid, score, _ in rec_triples}
+            reason_map = {mid: reason for mid, _, reason in rec_triples}
             movies = fetch_movies_by_ids(
-                rec_ids, user_id=user_id, similarity_scores=score_map
+                rec_ids,
+                user_id=user_id,
+                similarity_scores=score_map,
+                match_reasons=reason_map,
             )
         else:
             fallback_rows = (
@@ -288,6 +320,163 @@ class RecommendationsResource(Resource):
             "basis": {
                 "preferred_genres": preferred_genres,
                 "liked_movies_count": len(positive_movie_weights),
+                "mode": mode,
+                "decade": decade,
+                "language": language,
             },
             "shelves": shelves,
+        }, 200
+
+
+class PromptRecommendationsResource(Resource):
+    """Recommend movies matching a free-text mood or plot prompt."""
+
+    @jwt_required()
+    def post(self):
+        user_id = get_required_user_id()
+        data = request.get_json(silent=True) or {}
+        prompt = (data.get("prompt") or "").strip()
+        if not prompt:
+            return {"message": "prompt is required"}, 400
+
+        decade = (data.get("decade") or "").strip() or None
+        language = (data.get("language") or "").strip() or None
+        try:
+            limit = min(40, max(1, int(data.get("limit", 18))))
+        except (TypeError, ValueError):
+            limit = 18
+
+        um_rows = UserMovie.query.filter_by(user_id=user_id).all()
+        excluded_ids = [r.movie_id for r in um_rows if r.not_interested]
+
+        triples = get_recommender().recommend_by_prompt(
+            prompt=prompt,
+            excluded_movie_ids=excluded_ids,
+            decade=decade,
+            language=language,
+            limit=limit,
+        )
+        rec_ids = [mid for mid, _, _ in triples]
+        score_map = {mid: score for mid, score, _ in triples}
+        reason_map = {mid: reason for mid, _, reason in triples}
+        movies = fetch_movies_by_ids(
+            rec_ids,
+            user_id=user_id,
+            similarity_scores=score_map,
+            match_reasons=reason_map,
+        )
+        return {"movies": movies, "prompt": prompt}, 200
+
+
+class BlendRecommendationsResource(Resource):
+    """Blend 2 or more movies into intersecting recommendations."""
+
+    @jwt_required()
+    def post(self):
+        user_id = get_required_user_id()
+        data = request.get_json(silent=True) or {}
+        raw_ids = data.get("movie_ids") or []
+        try:
+            movie_ids = [int(mid) for mid in raw_ids]
+        except (TypeError, ValueError):
+            return {"message": "movie_ids must be a list of integers"}, 400
+
+        if len(movie_ids) < 2:
+            return {"message": "Select at least 2 movies to blend"}, 400
+
+        try:
+            limit = min(40, max(1, int(data.get("limit", 16))))
+        except (TypeError, ValueError):
+            limit = 16
+
+        um_rows = UserMovie.query.filter_by(user_id=user_id).all()
+        excluded_ids = [r.movie_id for r in um_rows if r.not_interested]
+
+        triples = get_recommender().blend_movies(
+            source_movie_ids=movie_ids,
+            excluded_movie_ids=excluded_ids,
+            limit=limit,
+        )
+        rec_ids = [mid for mid, _, _ in triples]
+        score_map = {mid: score for mid, score, _ in triples}
+        reason_map = {mid: reason for mid, _, reason in triples}
+        movies = fetch_movies_by_ids(
+            rec_ids,
+            user_id=user_id,
+            similarity_scores=score_map,
+            match_reasons=reason_map,
+        )
+        source_movies = fetch_movies_by_ids(movie_ids, user_id=user_id)
+        return {"movies": movies, "source_movies": source_movies}, 200
+
+
+class TogetherRecommendationsResource(Resource):
+    """Blend two users' taste profiles for Watch Together recommendations."""
+
+    @jwt_required()
+    def post(self):
+        from sqlalchemy import func, or_
+        from models import User
+
+        user_id = get_required_user_id()
+        data = request.get_json(silent=True) or {}
+        identifier = (
+            data.get("partner") or data.get("partner_identifier") or ""
+        ).strip()
+        if not identifier:
+            return {"message": "partner username or email is required"}, 400
+
+        try:
+            limit = min(40, max(1, int(data.get("limit", 18))))
+        except (TypeError, ValueError):
+            limit = 18
+
+        user, err = get_user_or_404(user_id)
+        if err is not None:
+            return err
+
+        partner = User.query.filter(
+            or_(
+                func.lower(User.email) == identifier.lower(),
+                func.lower(User.username) == identifier.lower(),
+            )
+        ).first()
+        if partner is None:
+            return {"message": "Partner user not found"}, 404
+
+        um1 = UserMovie.query.filter_by(user_id=user.id).all()
+        um2 = UserMovie.query.filter_by(user_id=partner.id).all()
+
+        ex1, pos1, neg1 = _extract_user_signals(um1)
+        ex2, pos2, neg2 = _extract_user_signals(um2)
+        combined_excluded = set(ex1) | set(ex2)
+
+        triples = get_recommender().recommend_for_users(
+            profiles=[
+                {
+                    "preferred_genres": user.preferred_genres,
+                    "positive_movie_weights": pos1,
+                    "negative_movie_ids": neg1,
+                },
+                {
+                    "preferred_genres": partner.preferred_genres,
+                    "positive_movie_weights": pos2,
+                    "negative_movie_ids": neg2,
+                },
+            ],
+            excluded_movie_ids=combined_excluded,
+            limit=limit,
+        )
+        rec_ids = [mid for mid, _, _ in triples]
+        score_map = {mid: score for mid, score, _ in triples}
+        reason_map = {mid: reason for mid, _, reason in triples}
+        movies = fetch_movies_by_ids(
+            rec_ids,
+            user_id=user_id,
+            similarity_scores=score_map,
+            match_reasons=reason_map,
+        )
+        return {
+            "movies": movies,
+            "partner": {"id": partner.id, "username": partner.username},
         }, 200
