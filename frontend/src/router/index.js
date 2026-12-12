@@ -11,6 +11,8 @@ import WatchedView from '../views/user/WatchedView.vue'
 import ListsView from '../views/user/ListsView.vue'
 import ProfileEditView from '../views/user/ProfileEditView.vue'
 import ProfileView from '../views/user/ProfileView.vue'
+import RoomDetailView from '../views/user/RoomDetailView.vue'
+import RoomsView from '../views/user/RoomsView.vue'
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue'
 import AdminAddMovieView from '../views/admin/AdminAddMovieView.vue'
 
@@ -54,6 +56,18 @@ const routes = [
     path: '/profile/edit',
     name: 'profile-edit',
     component: ProfileEditView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/rooms',
+    name: 'rooms',
+    component: RoomsView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/rooms/:code',
+    name: 'room-detail',
+    component: RoomDetailView,
     meta: { requiresAuth: true },
   },
   {

@@ -117,6 +117,94 @@ class UserMovie(db.Model):
         return f"<UserMovie user_id={self.user_id} movie_id={self.movie_id}>"
 
 
+class WatchRoom(db.Model):
+    __tablename__ = "watch_rooms"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    code = db.Column(db.String(16), unique=True, nullable=False)
+    host_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    family_friendly = db.Column(db.Boolean, default=False, nullable=False)
+    preferred_genres = db.Column(db.Text, default="", nullable=False)
+    created_at = db.Column(db.DateTime, default=_utcnow, nullable=False)
+
+    members = db.relationship(
+        "RoomMember", backref="room", lazy=True, cascade="all, delete-orphan"
+    )
+    room_movies = db.relationship(
+        "RoomMovie", backref="room", lazy=True, cascade="all, delete-orphan"
+    )
+
+    def __repr__(self) -> str:
+        return f"<WatchRoom {self.code}>"
+
+
+class RoomMember(db.Model):
+    __tablename__ = "room_members"
+    __table_args__ = (
+        db.UniqueConstraint("room_id", "user_id", name="uq_room_member"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(
+        db.Integer, db.ForeignKey("watch_rooms.id"), nullable=False
+    )
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    joined_at = db.Column(db.DateTime, default=_utcnow, nullable=False)
+
+    user = db.relationship("User", lazy=True)
+
+    def __repr__(self) -> str:
+        return f"<RoomMember room_id={self.room_id} user_id={self.user_id}>"
+
+
+class RoomMovie(db.Model):
+    __tablename__ = "room_movies"
+    __table_args__ = (
+        db.UniqueConstraint("room_id", "movie_id", name="uq_room_movie"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(
+        db.Integer, db.ForeignKey("watch_rooms.id"), nullable=False
+    )
+    movie_id = db.Column(db.Integer, db.ForeignKey("movies.id"), nullable=False)
+    added_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    status = db.Column(db.String(24), default="candidate", nullable=False)
+    created_at = db.Column(db.DateTime, default=_utcnow, nullable=False)
+
+    movie = db.relationship("Movie", lazy=True)
+    added_by_user = db.relationship("User", lazy=True)
+    votes = db.relationship(
+        "RoomVote", backref="room_movie", lazy=True, cascade="all, delete-orphan"
+    )
+
+    def __repr__(self) -> str:
+        return f"<RoomMovie room_id={self.room_id} movie_id={self.movie_id}>"
+
+
+class RoomVote(db.Model):
+    __tablename__ = "room_votes"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "room_movie_id", "user_id", name="uq_room_movie_vote"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_movie_id = db.Column(
+        db.Integer, db.ForeignKey("room_movies.id"), nullable=False
+    )
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    vote = db.Column(db.Integer, nullable=False)
+    updated_at = db.Column(
+        db.DateTime, default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+    def __repr__(self) -> str:
+        return f"<RoomVote room_movie_id={self.room_movie_id} user_id={self.user_id}>"
+
+
 class CustomList(db.Model):
     __tablename__ = "custom_lists"
 

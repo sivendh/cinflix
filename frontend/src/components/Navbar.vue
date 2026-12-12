@@ -49,6 +49,13 @@
               Lists
             </router-link>
             <router-link
+              to="/rooms"
+              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
+              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
+            >
+              Rooms
+            </router-link>
+            <router-link
               to="/profile"
               class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
               active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"

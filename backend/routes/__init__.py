@@ -23,6 +23,15 @@ from routes.movie_routes import (
     MovieListResource,
     MovieSurpriseResource,
 )
+from routes.room_routes import (
+    WatchRoomDetailResource,
+    WatchRoomJoinResource,
+    WatchRoomListResource,
+    WatchRoomNominateResource,
+    WatchRoomSuggestResource,
+    WatchRoomVoteResource,
+    WatchRoomWatchResource,
+)
 from routes.user_movie_routes import (
     BlendRecommendationsResource,
     PromptRecommendationsResource,
@@ -69,3 +78,21 @@ def register_routes(api: Api) -> None:
     )
 
     api.add_resource(AdminDashboardResource, "/api/admin/dashboard")
+
+    api.add_resource(WatchRoomListResource, "/api/rooms")
+    api.add_resource(WatchRoomJoinResource, "/api/rooms/join")
+    api.add_resource(WatchRoomDetailResource, "/api/rooms/<string:code>")
+    api.add_resource(
+        WatchRoomSuggestResource, "/api/rooms/<string:code>/suggest"
+    )
+    api.add_resource(
+        WatchRoomNominateResource, "/api/rooms/<string:code>/movies"
+    )
+    api.add_resource(
+        WatchRoomVoteResource,
+        "/api/rooms/<string:code>/movies/<int:movie_id>/vote",
+    )
+    api.add_resource(
+        WatchRoomWatchResource,
+        "/api/rooms/<string:code>/movies/<int:movie_id>/watch",
+    )

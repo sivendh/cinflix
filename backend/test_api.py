@@ -601,6 +601,102 @@ class CinflixAPITestCase(unittest.TestCase):
         self.assertGreater(len(dash["language_breakdown"]), 0)
         self.assertIn("avg_platform_rating", dash["metrics"])
 
+    def test_14_watch_room_flow(self) -> None:
+        """Users can create/join watch rooms, generate group picks, vote, nominate, and mark watched."""
+        host_token, _ = self._login("user@cinflix.com", "user123")
+        guest_token, _ = self._login("alice_updated", "newpassword123")
+
+        # Host creates a family-friendly room with preferred genres
+        create_resp = self.client.post(
+            "/api/rooms",
+            json={
+                "name": "Friday Family Night",
+                "family_friendly": True,
+                "preferred_genres": ["Animation", "Comedy"],
+            },
+            headers=self._auth_headers(host_token),
+        )
+        self.assertEqual(create_resp.status_code, 201)
+        room = create_resp.get_json()["room"]
+        code = room["code"]
+        self.assertTrue(room["family_friendly"])
+        self.assertEqual(room["preferred_genres"], ["Animation", "Comedy"])
+        self.assertGreaterEqual(room["candidate_count"], 1)
+
+        # Update room genres and replace unvoted picks
+        upd_room = self.client.put(
+            f"/api/rooms/{code}",
+            json={"preferred_genres": ["Adventure", "Family"]},
+            headers=self._auth_headers(host_token),
+        )
+        self.assertEqual(upd_room.status_code, 200)
+        self.assertEqual(
+            upd_room.get_json()["room"]["preferred_genres"],
+            ["Adventure", "Family"],
+        )
+        ref_resp = self.client.post(
+            f"/api/rooms/{code}/suggest",
+            json={"replace": True},
+            headers=self._auth_headers(host_token),
+        )
+        self.assertEqual(ref_resp.status_code, 200)
+        ref_detail = self.client.get(
+            f"/api/rooms/{code}",
+            headers=self._auth_headers(host_token),
+        ).get_json()
+        for c in ref_detail["candidates"]:
+            self.assertTrue(
+                set(c["movie"]["genres"]) & {"Adventure", "Family"},
+                f"Expected Adventure or Family in {c['movie']['genres']}",
+            )
+
+        # Guest joins via code
+        join_resp = self.client.post(
+            "/api/rooms/join",
+            json={"code": code},
+            headers=self._auth_headers(guest_token),
+        )
+        self.assertEqual(join_resp.status_code, 200)
+        self.assertEqual(join_resp.get_json()["room"]["member_count"], 2)
+
+        # Fetch room detail
+        detail_resp = self.client.get(
+            f"/api/rooms/{code}",
+            headers=self._auth_headers(guest_token),
+        )
+        self.assertEqual(detail_resp.status_code, 200)
+        detail = detail_resp.get_json()
+        self.assertEqual(len(detail["members"]), 2)
+        first_movie_id = detail["candidates"][0]["movie_id"]
+
+        # Both host and guest upvote first candidate
+        v1 = self.client.post(
+            f"/api/rooms/{code}/movies/{first_movie_id}/vote",
+            json={"vote": 1},
+            headers=self._auth_headers(host_token),
+        )
+        v2 = self.client.post(
+            f"/api/rooms/{code}/movies/{first_movie_id}/vote",
+            json={"vote": 1},
+            headers=self._auth_headers(guest_token),
+        )
+        self.assertEqual(v1.status_code, 200)
+        self.assertEqual(v2.get_json()["score"], 2)
+
+        # Mark winner watched
+        w_resp = self.client.post(
+            f"/api/rooms/{code}/movies/{first_movie_id}/watch",
+            headers=self._auth_headers(host_token),
+        )
+        self.assertEqual(w_resp.status_code, 200)
+
+        after = self.client.get(
+            f"/api/rooms/{code}",
+            headers=self._auth_headers(host_token),
+        ).get_json()
+        self.assertEqual(len(after["watched_history"]), 1)
+        self.assertEqual(after["watched_history"][0]["movie_id"], first_movie_id)
+
 
 if __name__ == "__main__":
     unittest.main()

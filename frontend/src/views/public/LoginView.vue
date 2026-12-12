@@ -49,11 +49,6 @@
         </button>
       </form>
 
-      <div class="rounded-xl bg-[#efe8da] dark:bg-[#26211c] p-3.5 text-xs text-[#6e6559] dark:text-[#a39788] space-y-1">
-        <div><strong class="text-[#2c2721] dark:text-[#e8dfd1]">Demo User:</strong> user@cinflix.com / user123</div>
-        <div><strong class="text-[#2c2721] dark:text-[#e8dfd1]">Admin:</strong> admin@cinflix.com / admin123</div>
-      </div>
-
       <p class="text-center text-xs text-[#6e6559] dark:text-[#a39788]">
         New to Cinflix?
         <router-link to="/register" class="font-semibold text-[#c84b31] dark:text-[#e87a58] hover:underline">

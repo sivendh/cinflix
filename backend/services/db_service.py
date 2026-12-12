@@ -7,7 +7,7 @@ import pandas as pd
 from flask import Flask
 from sqlalchemy import func, or_, text
 
-from config import DEFAULT_CSV_PATH
+from config.config import DEFAULT_CSV_PATH
 from models import Movie, User, UserMovie, db, parse_genres
 
 
@@ -118,6 +118,17 @@ def _ensure_user_movies_columns() -> None:
         )
         altered = True
 
+    room_rows = db.session.execute(text("PRAGMA table_info(watch_rooms)")).fetchall()
+    if room_rows:
+        room_cols = {row[1] for row in room_rows}
+        if "preferred_genres" not in room_cols:
+            db.session.execute(
+                text(
+                    "ALTER TABLE watch_rooms ADD COLUMN preferred_genres TEXT NOT NULL DEFAULT ''"
+                )
+            )
+            altered = True
+
     if altered:
         db.session.commit()
 
@@ -125,6 +136,9 @@ def _ensure_user_movies_columns() -> None:
 def init_db(app: Flask, csv_path: Optional[str] = None) -> None:
     """Create tables via SQLAlchemy ORM and seed movies/users."""
     resolved_csv = csv_path or DEFAULT_CSV_PATH
+    db_path = app.config.get("DATABASE")
+    if db_path:
+        os.makedirs(os.path.dirname(db_path), exist_ok=True)
     with app.app_context():
         db.create_all()
         _ensure_user_movies_columns()
