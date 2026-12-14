@@ -115,12 +115,35 @@ class UserMovie(db.Model):
     rating = db.Column(db.Integer, nullable=True)
     review = db.Column(db.Text, nullable=True)
     not_interested = db.Column(db.Boolean, default=False, nullable=False)
+    recommendation_feedback = db.Column(db.Integer, nullable=True)
+    view_count = db.Column(db.Integer, default=0, nullable=False)
+    last_viewed_at = db.Column(db.DateTime, nullable=True)
     updated_at = db.Column(
         db.DateTime, default=_utcnow, onupdate=_utcnow, nullable=False
     )
 
     def __repr__(self) -> str:
         return f"<UserMovie user_id={self.user_id} movie_id={self.movie_id}>"
+
+
+class RecommendationEvent(db.Model):
+    __tablename__ = "recommendation_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    movie_id = db.Column(
+        db.Integer, db.ForeignKey("movies.id", ondelete="SET NULL"), nullable=True
+    )
+    action = db.Column(db.String(24), nullable=False)
+    query_text = db.Column(db.String(160), nullable=True)
+    created_at = db.Column(db.DateTime, default=_utcnow, nullable=False)
+
+    __table_args__ = (
+        db.Index("ix_recommendation_events_user_created", "user_id", "created_at"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<RecommendationEvent user_id={self.user_id} action={self.action}>"
 
 
 class WatchRoom(db.Model):

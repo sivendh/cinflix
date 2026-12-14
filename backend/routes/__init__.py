@@ -43,6 +43,7 @@ from routes.user_movie_routes import (
     BlendRecommendationsResource,
     PromptRecommendationsResource,
     RecommendationsResource,
+    RecommendationEventResource,
     TogetherRecommendationsResource,
     UserMovieStateResource,
     UserStatsResource,
@@ -70,6 +71,7 @@ def register_routes(api: Api) -> None:
     api.add_resource(UserMovieStateResource, "/api/user/movies/<int:movie_id>")
     api.add_resource(UserStatsResource, "/api/user/stats")
     api.add_resource(RecommendationsResource, "/api/recommendations")
+    api.add_resource(RecommendationEventResource, "/api/recommendations/events")
     api.add_resource(PromptRecommendationsResource, "/api/recommendations/prompt")
     api.add_resource(BlendRecommendationsResource, "/api/recommendations/blend")
     api.add_resource(

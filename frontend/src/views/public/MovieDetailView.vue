@@ -18,6 +18,9 @@
     </div>
 
     <template v-else-if="currentMovie">
+      <div v-if="recommendationActivityError" class="rounded-lg border border-[#e2b4ab] bg-[#faece9] px-4 py-3 text-xs text-[#a3331d]">
+        {{ recommendationActivityError }}
+      </div>
       <section class="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-8 items-start">
         <!-- Poster -->
         <div class="rounded-2xl overflow-hidden border border-[#dfd5c5] dark:border-[#383129] bg-[#ebe3d3] dark:bg-[#1a1713] shadow-lg">
@@ -324,6 +327,16 @@
           <MovieCard v-for="sim in similarMovies" :key="sim.id" :movie="sim" />
         </div>
       </section>
+
+      <section v-if="nextInSeries.length" class="space-y-4">
+        <div>
+          <h2 class="text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Possible next in the series</h2>
+          <p class="mt-1 text-xs text-[#77746c] dark:text-[#aaa79e]">Estimated from title patterns in this catalogue.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
+          <MovieCard v-for="item in nextInSeries" :key="item.id" :movie="item" />
+        </div>
+      </section>
     </template>
   </div>
 </template>
@@ -345,6 +358,8 @@ export default {
     return {
       currentMovie: null,
       similarMovies: [],
+      nextInSeries: [],
+      recommendationActivityError: '',
       reviews: [],
       discussions: [],
       showDiscussionForm: false,
@@ -422,9 +437,30 @@ export default {
         const data = await api.get(`/movies/${id}`)
         const movieData = data.movie || data
         this.currentMovie = normalizeMovie(movieData)
+        try {
+          const key = 'cinflix_recently_viewed'
+          const previous = JSON.parse(localStorage.getItem(key) || '[]')
+          const next = [String(id), ...previous.filter((item) => item !== String(id))].slice(0, 8)
+          localStorage.setItem(key, JSON.stringify(next))
+        } catch {
+          // Recently viewed history is optional and remains private to this browser.
+        }
         const similar = data.similar || data.similar_movies || movieData.similar || []
         this.similarMovies = Array.isArray(similar) ? similar.map(normalizeMovie) : []
+        this.nextInSeries = Array.isArray(data.next_in_series)
+          ? data.next_in_series.map(normalizeMovie)
+          : []
         this.reviews = Array.isArray(data.reviews) ? data.reviews : movieData.reviews || []
+        if (useAuthStore().isAuthenticated) {
+          try {
+            await api.post('/recommendations/events', {
+              action: 'movie_view',
+              movie_id: Number(id),
+            })
+          } catch (activityError) {
+            this.recommendationActivityError = activityError.message || 'Could not save recommendation activity.'
+          }
+        }
       } catch (err) {
         this.error = err.message || 'Failed to load movie'
       } finally {

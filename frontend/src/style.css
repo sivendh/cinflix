@@ -1,44 +1,65 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
   html {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-[#f6f1e7] text-[#1f1c18] dark:bg-[#181512] dark:text-[#f3ede2] antialiased transition-colors duration-200;
+    @apply bg-[#f1ede4] text-[#17130f] dark:bg-[#090909] dark:text-[#f7f1e8] antialiased transition-colors duration-200;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  ::selection {
+    @apply bg-[#e9c9a9] text-[#181818];
   }
 }
 
 @layer components {
   .cinflix-container {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    @apply max-w-[1520px] mx-auto px-5 sm:px-8 lg:px-12;
   }
 
   .cinflix-card {
-    @apply bg-[#fbf8f2] dark:bg-[#221e19] border border-[#dfd5c5] dark:border-[#383129] rounded-xl shadow-xs;
+    @apply bg-[#fffaf1] dark:bg-[#111111] border border-[#ded3c1] dark:border-[#242424] rounded-lg;
   }
 
   .cinflix-input {
-    @apply w-full rounded-lg border border-[#d6cbb9] dark:border-[#3d352c] bg-[#fbf8f2] dark:bg-[#1c1814] px-3.5 py-2.5 text-sm text-[#1f1c18] dark:text-[#f3ede2] placeholder:text-[#8c8274] dark:placeholder:text-[#7a7063] focus:outline-none focus:ring-2 focus:ring-[#c84b31]/35 focus:border-[#c84b31] dark:focus:border-[#d95d39] transition;
+    @apply w-full rounded-md border border-[#d8cdbb] dark:border-[#343434] bg-[#fffaf1] dark:bg-[#171717] px-4 py-3 text-sm text-[#17130f] dark:text-[#f7f1e8] placeholder:text-[#989078] dark:placeholder:text-[#777777] focus:outline-none focus:ring-2 focus:ring-[#e0aa52]/20 focus:border-[#b87928] transition;
   }
 
   .cinflix-select {
-    @apply rounded-lg border border-[#d6cbb9] dark:border-[#3d352c] bg-[#fbf8f2] dark:bg-[#1c1814] px-3 py-2 text-sm text-[#2c2721] dark:text-[#e8dfd1] focus:outline-none focus:ring-2 focus:ring-[#c84b31]/35 focus:border-[#c84b31] dark:focus:border-[#d95d39] transition cursor-pointer;
+    @apply rounded-md border border-[#d8cdbb] dark:border-[#343434] bg-[#fffaf1] dark:bg-[#171717] px-3.5 py-2.5 text-sm text-[#30291f] dark:text-[#ded8ce] focus:outline-none focus:ring-2 focus:ring-[#e0aa52]/20 focus:border-[#b87928] transition cursor-pointer;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#c84b31] hover:bg-[#b33f27] dark:bg-[#d95d39] dark:hover:bg-[#c84b31] active:scale-[0.99] px-4 py-2.5 text-sm font-semibold text-[#fbf8f2] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-[#b62e24] hover:bg-[#d14335] active:scale-[0.98] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#d6cbb9] dark:border-[#3d352c] bg-[#fbf8f2] dark:bg-[#26211c] hover:bg-[#efe8da] dark:hover:bg-[#312b24] px-4 py-2.5 text-sm font-medium text-[#2c2721] dark:text-[#e8dfd1] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-[#d8cdbb] dark:border-[#3b3b3b] bg-[#fffaf1] dark:bg-[#171717] hover:bg-[#eee6d7] dark:hover:bg-[#242424] px-5 py-3 text-sm font-semibold text-[#30291f] dark:text-[#e7e0d5] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#e2b4ab] dark:border-[#7f362c] bg-[#faece9] dark:bg-[#3a1d19] hover:bg-[#f4dad4] dark:hover:bg-[#4a2520] px-4 py-2.5 text-sm font-medium text-[#a3331d] dark:text-[#f08c78] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#debbae] dark:border-[#60372b] bg-[#fff6f1] dark:bg-[#2b1c17] hover:bg-[#f8e8df] dark:hover:bg-[#38231c] px-5 py-2.5 text-sm font-medium text-[#9b4a32] dark:text-[#e38d70] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+  }
+
+  .editorial-title {
+    font-family: 'DM Serif Display', Georgia, serif;
+    letter-spacing: -0.025em;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-[#77746c] dark:text-[#aaa79e];
   }
 }

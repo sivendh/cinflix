@@ -221,6 +221,8 @@ class MovieDetailResource(Resource):
         similar = fetch_movies_by_ids(
             similar_ids, user_id=user_id, similarity_scores=score_map
         )
+        next_ids = get_recommender().get_next_in_series(movie_id, limit=5)
+        next_in_series = fetch_movies_by_ids(next_ids, user_id=user_id)
 
         review_rows = (
             UserMovie.query.filter(
@@ -242,7 +244,12 @@ class MovieDetailResource(Resource):
             }
             for um in review_rows
         ]
-        return {"movie": movie, "similar": similar, "reviews": reviews}, 200
+        return {
+            "movie": movie,
+            "similar": similar,
+            "next_in_series": next_in_series,
+            "reviews": reviews,
+        }, 200
 
     @role_required("admin")
     def put(self, movie_id: int):

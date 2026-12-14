@@ -1,5 +1,6 @@
 """TF-IDF + cosine similarity movie recommendation engine."""
 
+import re
 from typing import Any, Iterable, Optional
 
 import numpy as np
@@ -178,6 +179,7 @@ class MovieRecommender:
         community_ratings: Optional[dict[int, float]] = None,
         preferred_genres: Optional[list[str]] = None,
         reason_prefix: Optional[str] = None,
+        freshness: str = "balanced",
     ) -> list[tuple[int, float, str]]:
         """Score, filter, and rank candidate movies for a given profile vector."""
         if self.tfidf_matrix is None or limit <= 0:
@@ -199,8 +201,40 @@ class MovieRecommender:
             )
         elif mode_clean == "hidden_gems":
             combined_scores = 0.70 * sim_scores + 0.30 * (self.vote_averages / 10.0)
+        elif mode_clean in {"surprise", "similar_different"}:
+            genre_set = {genre.lower() for genre in (preferred_genres or [])}
+            overlaps = np.array(
+                [
+                    len(genre_set.intersection(g.lower() for g in genres))
+                    / max(1, len(genre_set.union(g.lower() for g in genres)))
+                    for genres in self.genres_list
+                ],
+                dtype=float,
+            )
+            diversity = 1.0 - overlaps
+            if mode_clean == "surprise":
+                popularity_rank = np.argsort(np.argsort(self.popularities)) / max(
+                    1, len(self.popularities) - 1
+                )
+                combined_scores = (
+                    0.70 * sim_scores
+                    + 0.20 * diversity
+                    + 0.10 * (1.0 - popularity_rank)
+                )
+            else:
+                combined_scores = 0.78 * sim_scores + 0.22 * diversity
         else:
             combined_scores = sim_scores
+
+        if freshness == "discovery":
+            popularity_rank = np.argsort(np.argsort(self.popularities)) / max(
+                1, len(self.popularities) - 1
+            )
+            combined_scores = 0.78 * combined_scores + 0.22 * (
+                1.0 - popularity_rank
+            )
+        elif freshness == "comfort":
+            combined_scores = 0.9 * combined_scores + 0.1 * sim_scores
 
         ranked_indices = np.argsort(-combined_scores)
         excluded_set = set(excluded_movie_ids)
@@ -231,6 +265,10 @@ class MovieRecommender:
                 preferred_genres=preferred_genres,
                 prefix=reason_prefix,
             )
+            if mode_clean == "surprise":
+                reason = f"An unexpected match · {reason}"
+            elif mode_clean == "similar_different":
+                reason = f"Similar taste, a different angle · {reason}"
 
             if mid in excluded_set:
                 if len(primary) + len(fallback) < limit:
@@ -256,6 +294,8 @@ class MovieRecommender:
         language: Optional[str] = None,
         mode: str = "best",
         community_ratings: Optional[dict[int, float]] = None,
+        freshness: str = "balanced",
+        search_terms: Optional[list[str]] = None,
     ) -> list[tuple[int, float, str]]:
         """Recommend top movies combining genres, weighted ratings, and filters."""
         if self.tfidf_matrix is None or self.vectorizer is None or limit <= 0:
@@ -268,6 +308,15 @@ class MovieRecommender:
             positive_movie_weights=positive_movie_weights,
             negative_movie_ids=negative_movie_ids,
         )
+        if search_terms:
+            search_vec = self.vectorizer.transform(
+                [" ".join(search_terms[-10:])]
+            ).toarray()
+            if np.any(search_vec):
+                search_vec = normalize(search_vec)
+                profile_vec = search_vec if profile_vec is None else normalize(
+                    0.85 * profile_vec + 0.15 * search_vec
+                )
         if profile_vec is None:
             return []
 
@@ -282,7 +331,98 @@ class MovieRecommender:
             community_ratings=community_ratings,
             preferred_genres=genres,
             reason_prefix=prefix,
+            freshness=freshness,
         )
+
+    def recommend_for_tonight(
+        self,
+        mood: str,
+        preferred_genres: Iterable[str] | str = (),
+        positive_movie_weights: Optional[dict[int, float]] = None,
+        negative_movie_ids: Optional[Iterable[int]] = None,
+        excluded_movie_ids: Iterable[int] = (),
+        limit: int = 20,
+        decade: Optional[str] = None,
+        language: Optional[str] = None,
+    ) -> list[tuple[int, float, str]]:
+        """Blend the user's taste profile with a mood prompt for tonight's picks."""
+        if self.tfidf_matrix is None or self.vectorizer is None or limit <= 0:
+            return []
+
+        mood_text = {
+            "light": "funny warm uplifting feel-good lighthearted comedy",
+            "thoughtful": "thought-provoking emotional thoughtful drama",
+            "thrilling": "suspenseful thrilling mystery action adventure",
+            "cozy": "cozy charming gentle family friendship feel-good",
+        }.get(mood, "entertaining memorable movie")
+        genres = parse_genres(preferred_genres)
+        profile_vec = self._build_user_profile(
+            genres,
+            positive_movie_weights=positive_movie_weights,
+            negative_movie_ids=negative_movie_ids,
+        )
+        mood_vec = self.vectorizer.transform(
+            [f"{mood_text} {' '.join(genres)}"]
+        ).toarray()
+        if not np.any(mood_vec):
+            return []
+        mood_vec = normalize(mood_vec)
+        combined = mood_vec if profile_vec is None else normalize(
+            0.55 * profile_vec + 0.45 * mood_vec
+        )
+        return self._rank_candidates(
+            profile_vec=combined,
+            excluded_movie_ids=excluded_movie_ids,
+            limit=limit,
+            decade=decade,
+            language=language,
+            preferred_genres=genres,
+            reason_prefix=f"{mood.title()} mood for tonight",
+        )
+
+    def get_next_in_series(self, movie_id: int, limit: int = 5) -> list[int]:
+        """Find likely numbered follow-ups using title patterns when metadata is absent."""
+        if movie_id not in self.id_to_idx:
+            return []
+
+        def title_part(title: str) -> Optional[tuple[str, int]]:
+            match = re.match(
+                r"^(.*?)(?:\s*[:\-]\s*(?:chapter|part|episode)\s+|\s+)(\d+|[ivxlcdm]+)$",
+                title.strip(),
+                re.IGNORECASE,
+            )
+            if not match:
+                return None
+            raw_number = match.group(2).lower()
+            if raw_number.isdigit():
+                number = int(raw_number)
+            else:
+                roman_values = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
+                number = sum(
+                    (
+                        -1
+                        if roman_values.get(raw_number[i], 0)
+                        < roman_values.get(raw_number[i + 1], 0)
+                        else 1
+                    )
+                    * roman_values.get(raw_number[i], 0)
+                    for i in range(len(raw_number) - 1)
+                ) + roman_values.get(raw_number[-1], 0)
+            return match.group(1).strip(" :-").casefold(), number
+
+        source = title_part(self.titles[self.id_to_idx[movie_id]])
+        if source is None:
+            return []
+        stem, part = source
+        candidates = [
+            (candidate_part[1], candidate_id)
+            for candidate_id, title in zip(self.movie_ids, self.titles)
+            if candidate_id != movie_id
+            and (candidate_part := title_part(title)) is not None
+            and candidate_part[0] == stem
+            and candidate_part[1] > part
+        ]
+        return [mid for _, mid in sorted(candidates)[:limit]]
 
     def recommend_by_prompt(
         self,

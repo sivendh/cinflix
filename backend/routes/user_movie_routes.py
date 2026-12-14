@@ -1,13 +1,14 @@
 """User watchlist, watched history, ratings, and ML recommendation routes."""
 
 from collections import Counter
+from datetime import datetime, timezone
 
 from flask import request
 from flask_jwt_extended import jwt_required
 from flask_restful import Resource
 
 from auth import get_recommender, get_required_user_id, get_user_or_404
-from models import Movie, UserMovie, db, parse_genres
+from models import Movie, RecommendationEvent, UserMovie, db, parse_genres
 from services import fetch_movies_by_ids, serialize_movies, serialize_user_state
 
 
@@ -61,15 +62,33 @@ class UserMovieStateResource(Resource):
                 in_watchlist=False,
                 watched=False,
                 rating=None,
+                not_interested=False,
+                view_count=0,
             )
             db.session.add(user_movie)
 
         if "in_watchlist" in data:
-            user_movie.in_watchlist = bool(data["in_watchlist"])
+            next_watchlist = bool(data["in_watchlist"])
+            if next_watchlist != user_movie.in_watchlist:
+                db.session.add(
+                    RecommendationEvent(
+                        user_id=user_id,
+                        movie_id=movie_id,
+                        action="watchlist_add" if next_watchlist else "watchlist_remove",
+                    )
+                )
+            user_movie.in_watchlist = next_watchlist
         if "watched" in data:
             user_movie.watched = bool(data["watched"])
         if "not_interested" in data:
             user_movie.not_interested = bool(data["not_interested"])
+        if "recommendation_feedback" in data:
+            feedback = data["recommendation_feedback"]
+            if feedback is not None and feedback not in (-1, 1):
+                return {
+                    "message": "recommendation_feedback must be -1, 1, or null"
+                }, 400
+            user_movie.recommendation_feedback = feedback
 
         if "review" in data:
             raw_review = data["review"]
@@ -159,13 +178,25 @@ class UserStatsResource(Resource):
 def _extract_user_signals(um_rows: list[UserMovie]) -> tuple[list[int], dict[int, float], list[int]]:
     """Extract excluded IDs, positive weights, and negative IDs from UserMovie rows."""
     excluded_ids = [
-        r.movie_id for r in um_rows if r.watched or r.not_interested
+        r.movie_id
+        for r in um_rows
+        if r.watched or r.not_interested or r.recommendation_feedback == -1
     ]
     positive_movie_weights: dict[int, float] = {}
     negative_movie_ids: list[int] = []
     for r in um_rows:
-        if r.not_interested or (r.rating is not None and r.rating <= 4):
+        if (
+            r.recommendation_feedback == -1
+            or r.not_interested
+            or (r.rating is not None and r.rating <= 4)
+        ):
             negative_movie_ids.append(r.movie_id)
+        elif r.recommendation_feedback == 1:
+            positive_movie_weights[r.movie_id] = 2.0
+        elif r.view_count:
+            positive_movie_weights[r.movie_id] = min(
+                1.5, 0.6 + 0.2 * r.view_count
+            )
         elif r.rating is not None and r.rating >= 8:
             positive_movie_weights[r.movie_id] = 1.5
         elif (
@@ -205,6 +236,20 @@ class RecommendationsResource(Resource):
         decade = (request.args.get("decade") or "").strip() or None
         language = (request.args.get("language") or "").strip() or None
         mode = (request.args.get("mode") or "best").strip().lower()
+        freshness = (request.args.get("freshness") or "balanced").strip().lower()
+        mood = (request.args.get("mood") or "cozy").strip().lower()
+        if mode not in {
+            "best",
+            "hybrid",
+            "hidden_gems",
+            "surprise",
+            "similar_different",
+            "tonight",
+            "rewatch",
+        }:
+            return {"message": "Unsupported recommendation mode"}, 400
+        if freshness not in {"comfort", "balanced", "discovery"}:
+            return {"message": "freshness must be comfort, balanced, or discovery"}, 400
 
         user, err = get_user_or_404(user_id)
         if err is not None:
@@ -220,21 +265,84 @@ class RecommendationsResource(Resource):
         excluded_ids, positive_movie_weights, negative_movie_ids = _extract_user_signals(
             um_rows
         )
+        watchlist_events = (
+            RecommendationEvent.query.filter(
+                RecommendationEvent.user_id == user_id,
+                RecommendationEvent.action.in_(("watchlist_add", "watchlist_remove")),
+            )
+            .order_by(
+                RecommendationEvent.created_at.desc(), RecommendationEvent.id.desc()
+            )
+            .all()
+        )
+        seen_watchlist_movies: set[int] = set()
+        for event in watchlist_events:
+            if event.movie_id in seen_watchlist_movies:
+                continue
+            seen_watchlist_movies.add(event.movie_id)
+            if event.action == "watchlist_add":
+                positive_movie_weights.setdefault(event.movie_id, 1.5)
+            else:
+                negative_movie_ids.append(event.movie_id)
+        negative_movie_ids = list(dict.fromkeys(negative_movie_ids))
+        excluded_ids = list(dict.fromkeys(excluded_ids + negative_movie_ids))
         excluded_set = set(excluded_ids)
+
+        if mode == "rewatch":
+            rewatch_rows = (
+                Movie.query.join(UserMovie, UserMovie.movie_id == Movie.id)
+                .filter(
+                    UserMovie.user_id == user_id,
+                    UserMovie.watched.is_(True),
+                    UserMovie.rating.isnot(None),
+                    UserMovie.rating >= 8,
+                )
+                .order_by(UserMovie.rating.desc(), UserMovie.updated_at.desc())
+                .limit(limit)
+                .all()
+            )
+            return {
+                "movies": serialize_movies(rewatch_rows, user_id=user_id),
+                "basis": {"mode": mode, "liked_movies_count": len(positive_movie_weights)},
+                "shelves": [],
+            }, 200
 
         community_ratings = _get_community_ratings() if mode == "hybrid" else None
         recommender = get_recommender()
-        rec_triples = recommender.recommend_for_user(
-            preferred_genres=preferred_genres,
-            positive_movie_weights=positive_movie_weights,
-            negative_movie_ids=negative_movie_ids,
-            excluded_movie_ids=excluded_ids,
-            limit=limit,
-            decade=decade,
-            language=language,
-            mode=mode,
-            community_ratings=community_ratings,
-        )
+        if mode == "tonight":
+            rec_triples = recommender.recommend_for_tonight(
+                mood=mood,
+                preferred_genres=preferred_genres,
+                positive_movie_weights=positive_movie_weights,
+                negative_movie_ids=negative_movie_ids,
+                excluded_movie_ids=excluded_ids,
+                limit=limit,
+                decade=decade,
+                language=language,
+            )
+        else:
+            recent_searches = (
+                RecommendationEvent.query.filter_by(user_id=user_id, action="search")
+                .order_by(RecommendationEvent.created_at.desc())
+                .limit(10)
+                .all()
+            )
+            search_terms = [
+                event.query_text for event in recent_searches if event.query_text
+            ]
+            rec_triples = recommender.recommend_for_user(
+                preferred_genres=preferred_genres,
+                positive_movie_weights=positive_movie_weights,
+                negative_movie_ids=negative_movie_ids,
+                excluded_movie_ids=excluded_ids,
+                limit=limit,
+                decade=decade,
+                language=language,
+                mode=mode,
+                community_ratings=community_ratings,
+                freshness=freshness,
+                search_terms=search_terms,
+            )
 
         if rec_triples:
             rec_ids = [mid for mid, _, _ in rec_triples]
@@ -323,6 +431,8 @@ class RecommendationsResource(Resource):
                 "mode": mode,
                 "decade": decade,
                 "language": language,
+                "freshness": freshness,
+                "mood": mood if mode == "tonight" else None,
             },
             "shelves": shelves,
         }, 200
@@ -480,3 +590,133 @@ class TogetherRecommendationsResource(Resource):
             "movies": movies,
             "partner": {"id": partner.id, "username": partner.username},
         }, 200
+
+
+class RecommendationEventResource(Resource):
+    """Record private, user-scoped recommendation signals and expose their profile."""
+
+    @jwt_required()
+    def post(self):
+        user_id = get_required_user_id()
+        data = request.get_json(silent=True) or {}
+        action = (data.get("action") or "").strip().lower()
+        if action not in {
+            "search",
+            "movie_view",
+            "watchlist_add",
+            "watchlist_remove",
+        }:
+            return {"message": "Unsupported recommendation activity"}, 400
+
+        movie_id = data.get("movie_id")
+        if movie_id is not None:
+            try:
+                movie_id = int(movie_id)
+            except (TypeError, ValueError):
+                return {"message": "movie_id must be an integer"}, 400
+            if Movie.query.filter_by(id=movie_id).first() is None:
+                return {"message": "Movie not found"}, 404
+
+        query = (data.get("query") or "").strip()[:160] or None
+        if action in {"watchlist_add", "watchlist_remove"} and movie_id is None:
+            return {"message": "movie_id is required for watchlist activity"}, 400
+        event = RecommendationEvent(
+            user_id=user_id,
+            movie_id=movie_id,
+            action=action,
+            query_text=query if action == "search" else None,
+        )
+        db.session.add(event)
+        if action == "movie_view" and movie_id is not None:
+            user_movie = UserMovie.query.filter_by(
+                user_id=user_id, movie_id=movie_id
+            ).first()
+            if user_movie is None:
+                user_movie = UserMovie(user_id=user_id, movie_id=movie_id)
+                db.session.add(user_movie)
+            user_movie.view_count = (user_movie.view_count or 0) + 1
+            user_movie.last_viewed_at = datetime.now(timezone.utc)
+        db.session.commit()
+        return {"message": "Recommendation activity recorded"}, 201
+
+    @jwt_required()
+    def get(self):
+        user_id = get_required_user_id()
+        rows = (
+            db.session.query(UserMovie, Movie.genre, Movie.title)
+            .join(Movie, Movie.id == UserMovie.movie_id)
+            .filter(UserMovie.user_id == user_id)
+            .all()
+        )
+        genre_counts: Counter[str] = Counter()
+        rated = []
+        for state, genre_str, title in rows:
+            if state.recommendation_feedback == 1:
+                weight = 2
+            elif state.recommendation_feedback == -1 or state.not_interested:
+                weight = -2
+            elif state.rating is not None:
+                weight = state.rating - 5
+            else:
+                weight = 1
+            if (
+                state.watched
+                or state.in_watchlist
+                or state.rating
+                or state.recommendation_feedback
+                or state.view_count
+            ):
+                for genre in parse_genres(genre_str):
+                    genre_counts[genre] += weight
+            if state.rating is not None:
+                rated.append({"title": title, "rating": state.rating})
+
+        positive_genres = [
+            {"genre": genre, "weight": weight}
+            for genre, weight in genre_counts.most_common()
+            if weight > 0
+        ][:8]
+        negative_genres = [
+            {"genre": genre, "weight": abs(weight)}
+            for genre, weight in sorted(genre_counts.items(), key=lambda item: item[1])
+            if weight < 0
+        ][:5]
+        searches = RecommendationEvent.query.filter_by(
+            user_id=user_id, action="search"
+        ).count()
+        watchlist_adds = RecommendationEvent.query.filter_by(
+            user_id=user_id, action="watchlist_add"
+        ).count()
+        watchlist_removals = RecommendationEvent.query.filter_by(
+            user_id=user_id, action="watchlist_remove"
+        ).count()
+        views = sum(state.view_count or 0 for state, _, _ in rows)
+        feedback = {
+            "more": sum(
+                1 for state, _, _ in rows if state.recommendation_feedback == 1
+            ),
+            "less": sum(
+                1
+                for state, _, _ in rows
+                if state.recommendation_feedback == -1 or state.not_interested
+            ),
+        }
+        return {
+            "top_genres": positive_genres,
+            "avoid_genres": negative_genres,
+            "top_rated": sorted(rated, key=lambda item: item["rating"], reverse=True)[:5],
+            "signals": {
+                "searches": searches,
+                "movie_views": views,
+                "watchlist_adds": watchlist_adds,
+                "watchlist_removals": watchlist_removals,
+                **feedback,
+            },
+        }, 200
+
+    @jwt_required()
+    def delete(self):
+        user_id = get_required_user_id()
+        RecommendationEvent.query.filter_by(user_id=user_id, action="search").delete()
+        db.session.commit()
+        return {"message": "Search activity cleared"}, 200

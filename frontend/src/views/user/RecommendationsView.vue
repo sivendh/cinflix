@@ -44,6 +44,23 @@
               <option value="best">Best Match</option>
               <option value="hybrid">Taste + Top Rated</option>
               <option value="hidden_gems">Hidden Gems</option>
+              <option value="surprise">Surprise My Taste</option>
+              <option value="similar_different">Similar, Different</option>
+              <option value="tonight">Tonight's Picks</option>
+              <option value="rewatch">Rewatch Favorites</option>
+            </select>
+
+            <select v-if="mode === 'tonight'" v-model="mood" class="cinflix-select !py-1.5 text-xs" @change="loadRecommendations" aria-label="Tonight's mood">
+              <option value="cozy">Cozy</option>
+              <option value="light">Light &amp; fun</option>
+              <option value="thoughtful">Thoughtful</option>
+              <option value="thrilling">Thrilling</option>
+            </select>
+
+            <select v-if="!['tonight', 'rewatch'].includes(mode)" v-model="freshness" class="cinflix-select !py-1.5 text-xs" @change="loadRecommendations" aria-label="Recommendation freshness">
+              <option value="comfort">Familiar</option>
+              <option value="balanced">Balanced</option>
+              <option value="discovery">More discoveries</option>
             </select>
 
             <select v-model="decade" class="cinflix-select !py-1.5 text-xs" @change="loadRecommendations">
@@ -83,6 +100,35 @@
         </div>
       </section>
 
+      <p v-if="mode === 'tonight'" class="text-xs text-[#77746c] dark:text-[#aaa79e]">
+        Mood-matched picks tuned to your taste. Runtime information isn’t available in this catalogue.
+      </p>
+
+      <details class="cinflix-card p-4">
+        <summary class="cursor-pointer text-sm font-semibold">Your taste profile</summary>
+        <div v-if="tasteProfile" class="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <p class="eyebrow">What you tend to like</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <span v-for="item in tasteProfile.top_genres" :key="item.genre" class="rounded-full bg-[#e8f0e9] px-3 py-1 text-xs text-[#42684b] dark:bg-[#1d2b20] dark:text-[#a9cfb0]">{{ item.genre }}</span>
+              <span v-if="!tasteProfile.top_genres?.length" class="text-xs text-[#77746c]">Rate or save a few movies to build your profile.</span>
+            </div>
+            <p v-if="tasteProfile.avoid_genres?.length" class="mt-3 text-xs text-[#77746c]">Often skipped: {{ tasteProfile.avoid_genres.map((item) => item.genre).join(', ') }}</p>
+            <p v-if="tasteProfile.top_rated?.length" class="mt-3 text-xs text-[#77746c]">
+              Highest rated: {{ tasteProfile.top_rated.map((item) => `${item.title} (${item.rating}/10)`).join(' · ') }}
+            </p>
+          </div>
+          <div>
+            <p class="eyebrow">Signals used</p>
+            <p class="mt-2 text-xs leading-5 text-[#77746c]">
+              {{ tasteProfile.signals.movie_views }} film views · {{ tasteProfile.signals.searches }} searches · {{ tasteProfile.signals.watchlist_adds }} saves · {{ tasteProfile.signals.watchlist_removals }} removals · {{ tasteProfile.signals.more }} “more like this” · {{ tasteProfile.signals.less }} “less like this”
+            </p>
+            <button type="button" class="mt-3 text-xs font-semibold text-[#9b4a32]" @click="clearSearchActivity">Clear saved searches</button>
+          </div>
+        </div>
+        <p v-else class="mt-3 text-xs text-[#77746c]">Loading your private recommendation signals…</p>
+      </details>
+
       <div
         v-if="error"
         class="rounded-lg border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-4 py-3 text-sm text-[#a3331d] dark:text-[#f08c78]"
@@ -95,9 +141,11 @@
       </div>
 
       <div v-else-if="recommendations.length === 0" class="cinflix-card p-12 text-center space-y-2">
-        <h3 class="text-lg font-semibold text-[#1f1c18] dark:text-[#f3ede2]">No recommendations match</h3>
+        <h3 class="text-lg font-semibold text-[#1f1c18] dark:text-[#f3ede2]">
+          {{ mode === 'rewatch' ? 'No rewatch favorites yet' : 'No recommendations match' }}
+        </h3>
         <p class="text-sm text-[#6e6559] dark:text-[#a39788]">
-          Try clearing the era/language filter or selecting more genres above.
+          {{ mode === 'rewatch' ? 'Mark films watched and rate your favorites 8 or higher to build this shelf.' : 'Try clearing the era/language filter or selecting more genres above.' }}
         </p>
       </div>
 
@@ -109,6 +157,7 @@
             :movie="movie"
             :dismissible="true"
             @dismiss="handleNotInterested"
+            @feedback="handleFeedback"
           />
         </div>
 
@@ -123,6 +172,7 @@
               :movie="item"
               :dismissible="true"
               @dismiss="handleNotInterested"
+              @feedback="handleFeedback"
             />
           </div>
         </section>
@@ -322,11 +372,14 @@ export default {
       ],
       recommendations: [],
       shelves: [],
+      tasteProfile: null,
       languages: [],
       loading: false,
       error: '',
       selectedGenres: [],
       mode: 'best',
+      freshness: 'balanced',
+      mood: 'cozy',
       decade: '',
       language: '',
       savingPrefs: false,
@@ -372,6 +425,7 @@ export default {
       await moviesStore.fetchGenres()
     }
     this.loadLanguages()
+    this.loadTasteProfile()
     await this.loadRecommendations()
   },
   methods: {
@@ -389,6 +443,8 @@ export default {
       try {
         const params = {
           mode: this.mode,
+          freshness: this.freshness,
+          mood: this.mood,
           decade: this.decade,
           language: this.language,
         }
@@ -425,11 +481,29 @@ export default {
     },
     async handleNotInterested(movie) {
       await api.post(`/user/movies/${movie.id}`, { not_interested: true })
+      await this.loadTasteProfile()
       this.recommendations = this.recommendations.filter((m) => m.id !== movie.id)
       this.shelves = this.shelves.map((s) => ({
         ...s,
         movies: s.movies.filter((m) => m.id !== movie.id),
       }))
+    },
+    async handleFeedback({ movie, value }) {
+      await api.post(`/user/movies/${movie.id}`, { recommendation_feedback: value })
+      await this.loadTasteProfile()
+      await this.loadRecommendations()
+    },
+    async loadTasteProfile() {
+      try {
+        this.tasteProfile = await api.get('/recommendations/events')
+      } catch (err) {
+        this.error = err.message || 'Could not load your taste profile.'
+      }
+    },
+    async clearSearchActivity() {
+      await api.delete('/recommendations/events')
+      await this.loadTasteProfile()
+      await this.loadRecommendations()
     },
     useVibeExample(text) {
       this.vibePrompt = text
@@ -439,6 +513,10 @@ export default {
       if (!this.vibePrompt) return
       this.vibeLoading = true
       try {
+        await api.post('/recommendations/events', {
+          action: 'search',
+          query: this.vibePrompt,
+        })
         const data = await api.post('/recommendations/prompt', {
           prompt: this.vibePrompt,
           decade: this.vibeDecade,

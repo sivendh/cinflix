@@ -117,6 +117,21 @@ def _ensure_user_movies_columns() -> None:
             )
         )
         altered = True
+    if "recommendation_feedback" not in existing_cols:
+        db.session.execute(
+            text("ALTER TABLE user_movies ADD COLUMN recommendation_feedback INTEGER")
+        )
+        altered = True
+    if "view_count" not in existing_cols:
+        db.session.execute(
+            text("ALTER TABLE user_movies ADD COLUMN view_count INTEGER NOT NULL DEFAULT 0")
+        )
+        altered = True
+    if "last_viewed_at" not in existing_cols:
+        db.session.execute(
+            text("ALTER TABLE user_movies ADD COLUMN last_viewed_at DATETIME")
+        )
+        altered = True
 
     room_rows = db.session.execute(text("PRAGMA table_info(watch_rooms)")).fetchall()
     if room_rows:
@@ -133,6 +148,30 @@ def _ensure_user_movies_columns() -> None:
         db.session.commit()
 
 
+def _ensure_recommendation_event_columns() -> None:
+    """Migrate the original search-query column to its non-reserved ORM name."""
+    if db.engine.dialect.name != "sqlite":
+        return
+
+    rows = db.session.execute(
+        text("PRAGMA table_info(recommendation_events)")
+    ).fetchall()
+    existing_cols = {row[1] for row in rows}
+    if not rows or "query_text" in existing_cols or "query" not in existing_cols:
+        return
+
+    db.session.execute(
+        text("ALTER TABLE recommendation_events ADD COLUMN query_text VARCHAR(160)")
+    )
+    db.session.execute(
+        text(
+            "UPDATE recommendation_events SET query_text = query "
+            "WHERE query_text IS NULL"
+        )
+    )
+    db.session.commit()
+
+
 def init_db(app: Flask, csv_path: Optional[str] = None) -> None:
     """Create tables via SQLAlchemy ORM and seed movies/users."""
     resolved_csv = csv_path or DEFAULT_CSV_PATH
@@ -142,6 +181,7 @@ def init_db(app: Flask, csv_path: Optional[str] = None) -> None:
     with app.app_context():
         db.create_all()
         _ensure_user_movies_columns()
+        _ensure_recommendation_event_columns()
         seed_movies_from_csv(resolved_csv)
         seed_default_users()
 

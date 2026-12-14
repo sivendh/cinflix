@@ -149,9 +149,114 @@ class CinflixAPITestCase(unittest.TestCase):
             headers=self._auth_headers(admin_token),
         )
         self.assertEqual(del_resp.status_code, 200)
-
         missing_resp = self.client.get(f"/api/movies/{movie_id}")
         self.assertEqual(missing_resp.status_code, 404)
+
+    def test_16_recommendation_modes_feedback_profile_and_series(self) -> None:
+        token, _ = self._login("user@cinflix.com", "user123")
+        headers = self._auth_headers(token)
+        first_movie = self.client.get("/api/movies?per_page=1").get_json()["movies"][0]
+        movie_id = first_movie["id"]
+
+        for mode, extra in (
+            ("surprise", {"freshness": "discovery"}),
+            ("similar_different", {}),
+            ("tonight", {"mood": "cozy"}),
+            ("rewatch", {}),
+        ):
+            response = self.client.get(
+                "/api/recommendations",
+                query_string={"mode": mode, "limit": 5, **extra},
+                headers=headers,
+            )
+            self.assertEqual(response.status_code, 200, response.get_json())
+            self.assertEqual(response.get_json()["basis"]["mode"], mode)
+
+        search_event = self.client.post(
+            "/api/recommendations/events",
+            json={"action": "search", "query": "quiet science fiction"},
+            headers=headers,
+        )
+        self.assertEqual(search_event.status_code, 201)
+        view_event = self.client.post(
+            "/api/recommendations/events",
+            json={"action": "movie_view", "movie_id": movie_id},
+            headers=headers,
+        )
+        self.assertEqual(view_event.status_code, 201)
+
+        feedback = self.client.post(
+            f"/api/user/movies/{movie_id}",
+            json={"recommendation_feedback": 1},
+            headers=headers,
+        )
+        self.assertEqual(feedback.status_code, 200)
+        profile = self.client.get(
+            "/api/recommendations/events", headers=headers
+        ).get_json()
+        self.assertGreaterEqual(profile["signals"]["searches"], 1)
+        self.assertGreaterEqual(profile["signals"]["movie_views"], 1)
+        self.assertGreaterEqual(profile["signals"]["more"], 1)
+
+        watchlist_add = self.client.post(
+            f"/api/user/movies/{movie_id}",
+            json={"in_watchlist": True},
+            headers=headers,
+        )
+        watchlist_remove = self.client.post(
+            f"/api/user/movies/{movie_id}",
+            json={"in_watchlist": False},
+            headers=headers,
+        )
+        self.assertEqual(watchlist_add.status_code, 200)
+        self.assertEqual(watchlist_remove.status_code, 200)
+        profile = self.client.get(
+            "/api/recommendations/events", headers=headers
+        ).get_json()
+        self.assertGreaterEqual(profile["signals"]["watchlist_adds"], 1)
+        self.assertGreaterEqual(profile["signals"]["watchlist_removals"], 1)
+
+        second_movie_id = self.client.get("/api/movies?page=1&per_page=2").get_json()["movies"][1]["id"]
+        less_feedback = self.client.post(
+            f"/api/user/movies/{second_movie_id}",
+            json={"recommendation_feedback": -1},
+            headers=headers,
+        )
+        self.assertEqual(less_feedback.status_code, 200)
+        profile = self.client.get(
+            "/api/recommendations/events", headers=headers
+        ).get_json()
+        self.assertGreaterEqual(profile["signals"]["less"], 1)
+
+        admin_token, _ = self._login("admin@cinflix.com", "admin123")
+        created_ids = []
+        for title in ("Cinflix Test Saga: Chapter 1", "Cinflix Test Saga: Chapter 2"):
+            created = self.client.post(
+                "/api/movies",
+                json={
+                    "title": title,
+                    "overview": "An adventure across a distant galaxy.",
+                    "release_date": "2024-01-01",
+                    "genre": "Adventure",
+                    "poster_url": "https://example.com/poster.jpg",
+                    "vote_average": 7.5,
+                },
+                headers=self._auth_headers(admin_token),
+            )
+            self.assertEqual(created.status_code, 201)
+            created_ids.append(created.get_json()["movie"]["id"])
+
+        detail = self.client.get(f"/api/movies/{created_ids[0]}").get_json()
+        self.assertIn(created_ids[1], [movie["id"] for movie in detail["next_in_series"]])
+
+        cleared = self.client.delete(
+            "/api/recommendations/events", headers=headers
+        )
+        self.assertEqual(cleared.status_code, 200)
+        profile_after_clear = self.client.get(
+            "/api/recommendations/events", headers=headers
+        ).get_json()
+        self.assertEqual(profile_after_clear["signals"]["searches"], 0)
 
     def test_04_watchlist_watched_and_rating(self) -> None:
         """Authenticated user can update watchlist, watched, and rating states."""

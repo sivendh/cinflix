@@ -1,6 +1,6 @@
 <template>
-  <article class="group relative flex flex-col rounded-xl bg-[#fbf8f2] dark:bg-[#221e19] border border-[#dfd5c5] dark:border-[#383129] overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-    <router-link :to="`/movies/${movie.id}`" class="relative block aspect-[2/3] bg-[#ebe3d3] dark:bg-[#1a1713] overflow-hidden">
+  <article class="group min-w-0">
+    <router-link :to="`/movies/${movie.id}`" class="relative block aspect-[2/3] overflow-hidden rounded-md bg-[#e2dbc9] dark:bg-[#1a1a1a]">
       <img
         v-if="movie.poster_url && !imgError"
         :src="movie.poster_url"
@@ -13,7 +13,7 @@
         {{ movie.title }}
       </div>
 
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#181512]/85 via-[#181512]/20 to-transparent" />
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
 
       <!-- Top badges -->
       <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2">
@@ -82,25 +82,33 @@
       </div>
     </router-link>
 
-    <div class="p-3 flex flex-col gap-1">
+    <div class="pt-3 flex flex-col gap-1.5">
       <router-link
         :to="`/movies/${movie.id}`"
-        class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2] truncate hover:text-[#c84b31] dark:hover:text-[#e87a58] transition"
+        class="truncate text-sm font-semibold text-[#181818] dark:text-[#f4f1ea] hover:text-[#9b4a32] dark:hover:text-[#e38d70] transition"
         :title="movie.title"
       >
         {{ movie.title }}
       </router-link>
-      <div class="flex items-center gap-1.5 text-xs text-[#6e6559] dark:text-[#a39788] truncate">
+      <div class="flex items-center gap-1.5 truncate text-xs text-[#77746c] dark:text-[#aaa79e]">
         <span class="font-mono">{{ releaseYear || '—' }}</span>
         <span v-if="primaryGenre">&middot;</span>
         <span v-if="primaryGenre" class="truncate">{{ primaryGenre }}</span>
       </div>
       <div
         v-if="movie.match_reason"
-        class="mt-0.5 text-[11px] text-[#4d7c5b] dark:text-[#7db48d] truncate"
+        class="mt-0.5 text-[11px] text-[#9b6c2f] dark:text-[#d6a85b] truncate"
         :title="movie.match_reason"
       >
         {{ movie.match_reason }}
+      </div>
+      <div v-if="dismissible" class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+        <button type="button" class="text-[10px] font-semibold text-[#77746c] hover:text-[#4d7c5b] dark:text-[#aaa79e]" @click="$emit('feedback', { movie, value: 1 })">
+          More like this
+        </button>
+        <button type="button" class="text-[10px] font-semibold text-[#77746c] hover:text-[#a3331d] dark:text-[#aaa79e]" @click="$emit('feedback', { movie, value: -1 })">
+          Less like this
+        </button>
       </div>
       <div v-if="showUserRating && movie.user_rating" class="mt-1 font-mono text-xs font-medium text-[#b45309] dark:text-[#f2b84b]">
         &#9733; {{ movie.user_rating }}/10
