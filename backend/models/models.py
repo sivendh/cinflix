@@ -90,6 +90,12 @@ class Movie(db.Model):
     user_movies = db.relationship(
         "UserMovie", backref="movie", lazy=True, cascade="all, delete-orphan"
     )
+    discussion_threads = db.relationship(
+        "DiscussionThread",
+        backref="movie",
+        lazy=True,
+        cascade="all, delete-orphan",
+    )
 
     def __repr__(self) -> str:
         return f"<Movie {self.title}>"
@@ -203,6 +209,70 @@ class RoomVote(db.Model):
 
     def __repr__(self) -> str:
         return f"<RoomVote room_movie_id={self.room_movie_id} user_id={self.user_id}>"
+
+
+class DiscussionThread(db.Model):
+    __tablename__ = "discussion_threads"
+
+    id = db.Column(db.Integer, primary_key=True)
+    movie_id = db.Column(db.Integer, db.ForeignKey("movies.id"), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    has_spoilers = db.Column(db.Boolean, default=False, nullable=False)
+    created_at = db.Column(db.DateTime, default=_utcnow, nullable=False)
+
+    author = db.relationship("User", lazy=True)
+    replies = db.relationship(
+        "DiscussionReply",
+        backref="thread",
+        lazy=True,
+        cascade="all, delete-orphan",
+    )
+    votes = db.relationship(
+        "DiscussionVote",
+        backref="thread",
+        lazy=True,
+        cascade="all, delete-orphan",
+    )
+
+    def __repr__(self) -> str:
+        return f"<DiscussionThread {self.id} movie_id={self.movie_id}>"
+
+
+class DiscussionReply(db.Model):
+    __tablename__ = "discussion_replies"
+
+    id = db.Column(db.Integer, primary_key=True)
+    thread_id = db.Column(
+        db.Integer, db.ForeignKey("discussion_threads.id"), nullable=False
+    )
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=_utcnow, nullable=False)
+
+    author = db.relationship("User", lazy=True)
+
+    def __repr__(self) -> str:
+        return f"<DiscussionReply {self.id} thread_id={self.thread_id}>"
+
+
+class DiscussionVote(db.Model):
+    __tablename__ = "discussion_votes"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "thread_id", "user_id", name="uq_discussion_thread_vote"
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    thread_id = db.Column(
+        db.Integer, db.ForeignKey("discussion_threads.id"), nullable=False
+    )
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<DiscussionVote thread_id={self.thread_id} user_id={self.user_id}>"
 
 
 class CustomList(db.Model):

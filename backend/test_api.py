@@ -697,6 +697,75 @@ class CinflixAPITestCase(unittest.TestCase):
         self.assertEqual(len(after["watched_history"]), 1)
         self.assertEqual(after["watched_history"][0]["movie_id"], first_movie_id)
 
+    def test_15_discussion_forum_flow(self) -> None:
+        """Users can create spoiler-tagged movie threads, reply, upvote, and moderate."""
+        user_token, _ = self._login("user@cinflix.com", "user123")
+        other_token, _ = self._login("alice_updated", "newpassword123")
+        admin_token, _ = self._login("admin@cinflix.com", "admin123")
+
+        movie_id = self.client.get("/api/movies?per_page=1").get_json()["movies"][0]["id"]
+
+        # Create thread
+        create_resp = self.client.post(
+            "/api/discussions",
+            json={
+                "movie_id": movie_id,
+                "title": "Ending explained?",
+                "body": "Wait until the final portal scene!",
+                "has_spoilers": True,
+            },
+            headers=self._auth_headers(user_token),
+        )
+        self.assertEqual(create_resp.status_code, 201)
+        thread = create_resp.get_json()["thread"]
+        thread_id = thread["id"]
+        self.assertTrue(thread["has_spoilers"])
+
+        # Upvote by another user
+        vote_resp = self.client.post(
+            f"/api/discussions/{thread_id}/vote",
+            headers=self._auth_headers(other_token),
+        )
+        self.assertEqual(vote_resp.status_code, 200)
+        self.assertEqual(vote_resp.get_json()["upvotes"], 1)
+        self.assertTrue(vote_resp.get_json()["has_upvoted"])
+
+        # Reply by another user
+        reply_resp = self.client.post(
+            f"/api/discussions/{thread_id}/replies",
+            json={"body": "Totally agree, that twist was wild."},
+            headers=self._auth_headers(other_token),
+        )
+        self.assertEqual(reply_resp.status_code, 201)
+        reply_id = reply_resp.get_json()["reply"]["id"]
+
+        # List filtered by movie_id
+        list_resp = self.client.get(f"/api/discussions?movie_id={movie_id}&sort=top")
+        self.assertEqual(list_resp.status_code, 200)
+        threads = list_resp.get_json()["threads"]
+        self.assertEqual(len(threads), 1)
+        self.assertEqual(threads[0]["reply_count"], 1)
+
+        # Non-author cannot delete thread
+        forb = self.client.delete(
+            f"/api/discussions/{thread_id}",
+            headers=self._auth_headers(other_token),
+        )
+        self.assertEqual(forb.status_code, 403)
+
+        # Author deletes own reply; admin deletes thread
+        del_reply = self.client.delete(
+            f"/api/discussions/replies/{reply_id}",
+            headers=self._auth_headers(other_token),
+        )
+        self.assertEqual(del_reply.status_code, 200)
+
+        del_thread = self.client.delete(
+            f"/api/discussions/{thread_id}",
+            headers=self._auth_headers(admin_token),
+        )
+        self.assertEqual(del_thread.status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,6 +3,9 @@
 from models.models import (
     CustomList,
     CustomListItem,
+    DiscussionReply,
+    DiscussionThread,
+    DiscussionVote,
     Movie,
     RoomMember,
     RoomMovie,
@@ -25,5 +28,8 @@ __all__ = [
     "RoomMember",
     "RoomMovie",
     "RoomVote",
+    "DiscussionThread",
+    "DiscussionReply",
+    "DiscussionVote",
     "parse_genres",
 ]

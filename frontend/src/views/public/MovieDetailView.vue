@@ -261,6 +261,62 @@
         </div>
       </section>
 
+      <!-- Movie Discussions -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+            Discussions ({{ discussions.length }})
+          </h2>
+          <button
+            v-if="isAuthenticated"
+            type="button"
+            class="btn-secondary !py-1.5 !px-3.5 text-xs"
+            @click="showDiscussionForm = !showDiscussionForm"
+          >
+            {{ showDiscussionForm ? 'Close' : '+ Start Thread' }}
+          </button>
+        </div>
+
+        <form v-if="isAuthenticated && showDiscussionForm" class="cinflix-card p-5 space-y-3" @submit.prevent="handleCreateThread">
+          <input
+            v-model.trim="threadForm.title"
+            type="text"
+            class="cinflix-input"
+            placeholder="Topic title (e.g. Ending explained?)"
+            required
+          />
+          <textarea
+            v-model.trim="threadForm.body"
+            rows="3"
+            class="cinflix-input"
+            placeholder="Share your thoughts or questions..."
+            required
+          />
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4] cursor-pointer">
+              <input v-model="threadForm.has_spoilers" type="checkbox" class="accent-[#c84b31]" />
+              <span>Contains Spoilers</span>
+            </label>
+            <button type="submit" class="btn-primary !py-1.5 !px-4 text-xs" :disabled="threadBusy">
+              {{ threadBusy ? 'Posting...' : 'Post Thread' }}
+            </button>
+          </div>
+        </form>
+
+        <div v-if="discussions.length === 0" class="cinflix-card p-6 text-sm text-[#6e6559] dark:text-[#a39788]">
+          No discussion threads for this movie yet.
+        </div>
+        <div v-else class="space-y-3">
+          <DiscussionThreadCard
+            v-for="t in discussions"
+            :key="t.id"
+            :thread="t"
+            @updated="handleThreadUpdated"
+            @deleted="handleThreadDeleted"
+          />
+        </div>
+      </section>
+
       <!-- Similar Movies -->
       <section v-if="similarMovies.length" class="space-y-4">
         <h2 class="text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Similar Movies</h2>
@@ -276,11 +332,13 @@
 import { api } from '../../api'
 import { useAuthStore } from '../../stores/auth'
 import { normalizeMovie, useMoviesStore } from '../../stores/movies'
+import DiscussionThreadCard from '../../components/DiscussionThreadCard.vue'
 import MovieCard from '../../components/MovieCard.vue'
 
 export default {
   name: 'MovieDetailView',
   components: {
+    DiscussionThreadCard,
     MovieCard,
   },
   data() {
@@ -288,6 +346,14 @@ export default {
       currentMovie: null,
       similarMovies: [],
       reviews: [],
+      discussions: [],
+      showDiscussionForm: false,
+      threadBusy: false,
+      threadForm: {
+        title: '',
+        body: '',
+        has_spoilers: false,
+      },
       lists: [],
       loading: false,
       error: '',
@@ -374,7 +440,7 @@ export default {
       }
     },
     async loadMovieData(id) {
-      await this.loadMovie(id)
+      await Promise.all([this.loadMovie(id), this.loadDiscussions(id)])
       if (this.currentMovie) {
         this.draftRating = this.currentMovie.user_rating ? Number(this.currentMovie.user_rating) : null
         this.draftReview = this.currentMovie.user_review || ''
@@ -382,6 +448,38 @@ export default {
       if (this.isAuthenticated && !this.lists.length) {
         this.loadLists()
       }
+    },
+    async loadDiscussions(movieId) {
+      try {
+        const data = await api.get('/discussions', { movie_id: movieId, sort: 'top' })
+        this.discussions = data.threads || []
+      } catch {
+        this.discussions = []
+      }
+    },
+    async handleCreateThread() {
+      this.threadBusy = true
+      try {
+        const data = await api.post('/discussions', {
+          movie_id: this.currentMovie.id,
+          title: this.threadForm.title,
+          body: this.threadForm.body,
+          has_spoilers: this.threadForm.has_spoilers,
+        })
+        if (data.thread) {
+          this.discussions = [data.thread, ...this.discussions]
+        }
+        this.threadForm = { title: '', body: '', has_spoilers: false }
+        this.showDiscussionForm = false
+      } finally {
+        this.threadBusy = false
+      }
+    },
+    handleThreadUpdated(updated) {
+      this.discussions = this.discussions.map((t) => (t.id === updated.id ? updated : t))
+    },
+    handleThreadDeleted(threadId) {
+      this.discussions = this.discussions.filter((t) => t.id !== threadId)
     },
     async handleWatchlist() {
       this.actionBusy = true

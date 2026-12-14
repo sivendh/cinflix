@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
+import DiscussionsView from '../views/public/DiscussionsView.vue'
 import HomeView from '../views/public/HomeView.vue'
 import MovieDetailView from '../views/public/MovieDetailView.vue'
 import LoginView from '../views/public/LoginView.vue'
@@ -21,6 +22,11 @@ const routes = [
     path: '/',
     name: 'home',
     component: HomeView,
+  },
+  {
+    path: '/discussions',
+    name: 'discussions',
+    component: DiscussionsView,
   },
   {
     path: '/recommendations',

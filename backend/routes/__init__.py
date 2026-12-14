@@ -10,6 +10,13 @@ from routes.auth_routes import (
     ProfileUpdateResource,
     RegisterResource,
 )
+from routes.discussion_routes import (
+    DiscussionDetailResource,
+    DiscussionListResource,
+    DiscussionReplyDetailResource,
+    DiscussionReplyListResource,
+    DiscussionVoteResource,
+)
 from routes.list_routes import (
     CustomListCollectionResource,
     CustomListDetailResource,
@@ -95,4 +102,19 @@ def register_routes(api: Api) -> None:
     api.add_resource(
         WatchRoomWatchResource,
         "/api/rooms/<string:code>/movies/<int:movie_id>/watch",
+    )
+
+    api.add_resource(DiscussionListResource, "/api/discussions")
+    api.add_resource(
+        DiscussionDetailResource, "/api/discussions/<int:thread_id>"
+    )
+    api.add_resource(
+        DiscussionVoteResource, "/api/discussions/<int:thread_id>/vote"
+    )
+    api.add_resource(
+        DiscussionReplyListResource, "/api/discussions/<int:thread_id>/replies"
+    )
+    api.add_resource(
+        DiscussionReplyDetailResource,
+        "/api/discussions/replies/<int:reply_id>",
     )
