@@ -1,18 +1,33 @@
 <template>
-  <div class="flex flex-wrap gap-2">
+  <div :class="compact ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'">
     <button
       v-for="genre in genres"
       :key="genre"
       type="button"
-      class="px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer"
-      :class="
+      class="group relative text-left font-bold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e50914]"
+      :aria-pressed="isSelected(genre)"
+      :class="[
+        compact
+          ? 'rounded-full border px-3 py-1.5 text-xs'
+          : 'flex min-h-20 items-end overflow-hidden rounded-2xl border p-4 text-sm sm:min-h-24',
+        compact
+          ? (isSelected(genre)
+              ? 'border-[#e50914] bg-[#e50914] text-white'
+              : 'border-[#343b48] bg-[#141820] text-white/75 hover:border-[#8290a6] hover:text-white')
+          : (
         isSelected(genre)
-          ? 'bg-[#c84b31] dark:bg-[#d95d39] border-[#c84b31] dark:border-[#d95d39] text-[#fbf8f2]'
-          : 'bg-[#fbf8f2] dark:bg-[#1c1814] border-[#d6cbb9] dark:border-[#3d352c] text-[#5c5347] dark:text-[#bfb4a4] hover:border-[#c84b31] dark:hover:border-[#d95d39]'
-      "
+          ? 'border-[#e50914] bg-[#2b1018] text-white ring-2 ring-[#e50914]/50'
+          : 'border-[#343b48] bg-gradient-to-br from-[#1a2230] via-[#17202b] to-[#221a27] text-white/85 hover:border-[#8290a6] hover:text-white'
+          )
+      ]"
       @click="toggle(genre)"
     >
-      {{ genre }}
+      <template v-if="compact">{{ genre }}</template>
+      <template v-else>
+        <span class="absolute -right-2 -top-5 select-none text-5xl font-black text-white/[0.05] transition group-hover:text-white/[0.1]">{{ genre.charAt(0) }}</span>
+        <span class="relative z-10">{{ genre }}</span>
+        <span v-if="isSelected(genre)" class="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[#e50914] text-[10px] text-white">✓</span>
+      </template>
     </button>
   </div>
 </template>
@@ -28,6 +43,10 @@ export default {
     modelValue: {
       type: Array,
       default: () => [],
+    },
+    compact: {
+      type: Boolean,
+      default: false,
     },
   },
   emits: ['update:modelValue'],

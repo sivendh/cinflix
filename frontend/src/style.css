@@ -10,7 +10,7 @@
   }
 
   body {
-    @apply bg-[#f1ede4] text-[#17130f] dark:bg-[#090909] dark:text-[#f7f1e8] antialiased transition-colors duration-200;
+    @apply bg-[#f5f6f8] text-[#16181d] dark:bg-[#090b10] dark:text-[#f5f7fa] antialiased transition-colors duration-200;
   }
 
   button,
@@ -31,23 +31,23 @@
   }
 
   .cinflix-card {
-    @apply bg-[#fffaf1] dark:bg-[#111111] border border-[#ded3c1] dark:border-[#242424] rounded-lg;
+    @apply bg-white dark:bg-[#141820] border border-[#e4e7ed] dark:border-[#252b36] rounded-2xl shadow-sm dark:shadow-none;
   }
 
   .cinflix-input {
-    @apply w-full rounded-md border border-[#d8cdbb] dark:border-[#343434] bg-[#fffaf1] dark:bg-[#171717] px-4 py-3 text-sm text-[#17130f] dark:text-[#f7f1e8] placeholder:text-[#989078] dark:placeholder:text-[#777777] focus:outline-none focus:ring-2 focus:ring-[#e0aa52]/20 focus:border-[#b87928] transition;
+    @apply w-full rounded-xl border border-[#dfe3ea] dark:border-[#303744] bg-white dark:bg-[#11151c] px-4 py-3 text-sm text-[#16181d] dark:text-[#f5f7fa] placeholder:text-[#8d95a3] focus:outline-none focus:ring-2 focus:ring-[#e50914]/20 focus:border-[#e50914] transition;
   }
 
   .cinflix-select {
-    @apply rounded-md border border-[#d8cdbb] dark:border-[#343434] bg-[#fffaf1] dark:bg-[#171717] px-3.5 py-2.5 text-sm text-[#30291f] dark:text-[#ded8ce] focus:outline-none focus:ring-2 focus:ring-[#e0aa52]/20 focus:border-[#b87928] transition cursor-pointer;
+    @apply rounded-xl border border-[#dfe3ea] dark:border-[#303744] bg-white dark:bg-[#11151c] px-3.5 py-2.5 text-sm text-[#292d35] dark:text-[#e3e7ed] focus:outline-none focus:ring-2 focus:ring-[#e50914]/20 focus:border-[#e50914] transition cursor-pointer;
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-[#b62e24] hover:bg-[#d14335] active:scale-[0.98] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#e50914] hover:bg-[#f51c26] active:scale-[0.98] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-[#d8cdbb] dark:border-[#3b3b3b] bg-[#fffaf1] dark:bg-[#171717] hover:bg-[#eee6d7] dark:hover:bg-[#242424] px-5 py-3 text-sm font-semibold text-[#30291f] dark:text-[#e7e0d5] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#dfe3ea] dark:border-[#353c49] bg-white dark:bg-[#1b2029] hover:bg-[#f0f2f6] dark:hover:bg-[#272d38] px-5 py-3 text-sm font-semibold text-[#292d35] dark:text-[#e3e7ed] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
   }
 
   .btn-danger {
@@ -55,11 +55,20 @@
   }
 
   .editorial-title {
-    font-family: 'DM Serif Display', Georgia, serif;
-    letter-spacing: -0.025em;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.045em;
+    font-weight: 800;
   }
 
   .eyebrow {
-    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-[#77746c] dark:text-[#aaa79e];
+    @apply text-[11px] font-bold uppercase tracking-[0.16em] text-[#777f8d] dark:text-[#8e97a6];
+  }
+
+  .streaming-link {
+    @apply whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-[#6e7684] transition hover:bg-black/5 hover:text-[#171a21] dark:text-[#aab2bf] dark:hover:bg-white/5 dark:hover:text-white;
+  }
+
+  .streaming-link-active {
+    @apply bg-black/5 text-[#171a21] dark:bg-white/10 dark:text-white;
   }
 }

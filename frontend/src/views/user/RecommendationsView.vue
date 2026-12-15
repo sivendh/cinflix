@@ -2,16 +2,16 @@
   <div class="cinflix-container py-8 space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+        <h1 class="text-3xl font-extrabold tracking-[-0.05em] text-[#171a21] dark:text-[#f5f7fa] sm:text-4xl">
           For You
         </h1>
-        <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
+        <p class="mt-1 text-sm text-[#747c89] dark:text-[#aab2bf]">
           Movies picked around your favorite genres, ratings, and watch history.
         </p>
       </div>
 
       <!-- Mode Tabs -->
-      <div class="inline-flex rounded-lg border border-[#d6cbb9] dark:border-[#3d352c] bg-[#fbf8f2] dark:bg-[#221e19] p-1 gap-1">
+      <div class="inline-flex flex-wrap gap-1 rounded-xl border border-[#dfe3ea] bg-white p-1 dark:border-[#2b313c] dark:bg-[#141820]">
         <button
           v-for="tab in tabs"
           :key="tab.id"
@@ -19,8 +19,8 @@
           class="px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer"
           :class="
             activeTab === tab.id
-              ? 'bg-[#c84b31] dark:bg-[#d95d39] text-[#fbf8f2]'
-              : 'text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2]'
+              ? 'bg-[#e50914] text-white'
+              : 'text-[#747c89] dark:text-[#aab2bf] hover:text-[#171a21] dark:hover:text-white'
           "
           @click="activeTab = tab.id"
         >
@@ -34,8 +34,8 @@
       <section class="cinflix-card p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">Taste &amp; Filters</h2>
-            <p class="text-xs text-[#6e6559] dark:text-[#a39788]">
+            <h2 class="text-sm font-bold text-[#171a21] dark:text-[#f5f7fa]">Taste &amp; Filters</h2>
+            <p class="text-xs text-[#747c89] dark:text-[#aab2bf]">
               Pick genres, ranking mode, era, or language to tune your recommendations.
             </p>
           </div>
@@ -90,11 +90,11 @@
           </div>
         </div>
 
-        <GenrePicker v-if="genres.length" v-model="selectedGenres" :genres="genres" />
+        <GenrePicker v-if="genres.length" v-model="selectedGenres" :genres="genres" compact />
 
         <div
           v-if="prefMessage"
-          class="rounded-lg border border-[#b8d0bf] dark:border-[#344d3b] bg-[#ebf2ed] dark:bg-[#1f2b22] px-3.5 py-2 text-xs font-medium text-[#4d7c5b] dark:text-[#7db48d]"
+          class="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
         >
           {{ prefMessage }}
         </div>
@@ -131,20 +131,20 @@
 
       <div
         v-if="error"
-        class="rounded-lg border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-4 py-3 text-sm text-[#a3331d] dark:text-[#f08c78]"
+        class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200"
       >
         {{ error }}
       </div>
 
       <div v-if="loading" class="py-20 flex justify-center">
-        <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
+        <div class="h-8 w-8 animate-spin rounded-full border-2 border-[#e50914] border-t-transparent" />
       </div>
 
       <div v-else-if="recommendations.length === 0" class="cinflix-card p-12 text-center space-y-2">
-        <h3 class="text-lg font-semibold text-[#1f1c18] dark:text-[#f3ede2]">
+        <h3 class="text-lg font-bold text-[#171a21] dark:text-[#f5f7fa]">
           {{ mode === 'rewatch' ? 'No rewatch favorites yet' : 'No recommendations match' }}
         </h3>
-        <p class="text-sm text-[#6e6559] dark:text-[#a39788]">
+        <p class="text-sm text-[#747c89] dark:text-[#aab2bf]">
           {{ mode === 'rewatch' ? 'Mark films watched and rate your favorites 8 or higher to build this shelf.' : 'Try clearing the era/language filter or selecting more genres above.' }}
         </p>
       </div>
@@ -162,7 +162,7 @@
         </div>
 
         <section v-for="(shelf, idx) in shelves" :key="shelf.title || idx" class="space-y-4 pt-4">
-          <h2 class="text-lg font-bold text-[#1f1c18] dark:text-[#f3ede2]">
+          <h2 class="text-xl font-extrabold tracking-tight text-[#171a21] dark:text-[#f5f7fa]">
             {{ shelf.title }}
           </h2>
           <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">

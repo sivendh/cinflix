@@ -1,102 +1,66 @@
 <template>
-  <div class="cinflix-container py-10 flex justify-center">
-    <div class="cinflix-card w-full max-w-lg p-7 space-y-6">
-      <div class="space-y-1">
-        <h1 class="text-2xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Create account</h1>
-        <p class="text-sm text-[#6e6559] dark:text-[#a39788]">
-          Pick your favorite genres to get personalized recommendations right away.
-        </p>
+  <div class="cinflix-container grid min-h-[calc(100vh-68px)] items-center gap-8 py-10 lg:grid-cols-[1fr_0.85fr] lg:gap-16 lg:py-16">
+    <section class="relative hidden min-h-[590px] overflow-hidden rounded-[32px] bg-[#10141d] p-10 lg:flex lg:flex-col lg:justify-between xl:p-14">
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_5%,rgba(229,9,20,.36),transparent_38%),radial-gradient(ellipse_at_10%_100%,rgba(39,77,128,.48),transparent_45%)]"></div>
+      <div class="absolute -right-20 top-28 h-80 w-60 rotate-12 rounded-[28px] border border-white/10 bg-white/[0.035] shadow-2xl"></div>
+      <div class="absolute right-32 top-44 h-72 w-52 -rotate-6 rounded-[28px] border border-white/10 bg-white/[0.035]"></div>
+      <div class="relative z-10 flex items-center gap-2 text-sm font-bold text-white"><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e50914] font-black">C</span> cinflix</div>
+      <div class="relative z-10 max-w-xl">
+        <p class="eyebrow !text-[#ff7e83]">Your next favorite is waiting</p>
+        <h1 class="mt-4 text-5xl font-black leading-[1.02] tracking-[-0.06em] text-white xl:text-6xl">A better kind of movie night.</h1>
+        <p class="mt-5 max-w-md text-sm leading-6 text-white/65">Discover stories picked for your taste. Keep your watchlist close and find something worth staying in for.</p>
+        <div class="mt-8 flex items-center gap-3 text-xs font-semibold text-white/60"><span class="flex -space-x-2"><i class="h-7 w-7 rounded-full border-2 border-[#10141d] bg-[#e50914]"></i><i class="h-7 w-7 rounded-full border-2 border-[#10141d] bg-[#d49d65]"></i><i class="h-7 w-7 rounded-full border-2 border-[#10141d] bg-[#58678c]"></i></span> Your personal cinema starts here</div>
+      </div>
+      <p class="relative z-10 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/35">Discover · Save · Enjoy</p>
+    </section>
+
+    <section class="mx-auto w-full max-w-md">
+      <div class="mb-8 lg:hidden">
+        <p class="eyebrow">Join Cinflix</p>
+        <h1 class="mt-2 text-4xl font-black tracking-[-0.06em]">Make movie night yours.</h1>
+      </div>
+      <div class="mb-7">
+        <p class="eyebrow">Get started — it’s free</p>
+        <h2 class="mt-2 text-3xl font-extrabold tracking-[-0.05em]">Create your account</h2>
+        <p class="mt-2 text-sm text-[#747c89] dark:text-[#aab2bf]">First, a few details. Then we’ll tune your film picks.</p>
       </div>
 
       <form class="space-y-4" @submit.prevent="handleSubmit">
-        <div
-          v-if="error"
-          class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3.5 py-2.5 text-sm text-[#a3331d] dark:text-[#f08c78]"
-        >
-          {{ error }}
+        <div v-if="error" class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{{ error }}</div>
+        <div class="space-y-2">
+          <label for="reg-username" class="text-xs font-bold text-[#454c58] dark:text-[#d3d8e0]">Username</label>
+          <input id="reg-username" v-model.trim="username" type="text" class="cinflix-input" autocomplete="username" placeholder="How should we call you?" required />
         </div>
-
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="reg-username">
-            Username
-          </label>
-          <input
-            id="reg-username"
-            v-model.trim="username"
-            type="text"
-            class="cinflix-input"
-            placeholder="Choose a username"
-            required
-          />
+        <div class="space-y-2">
+          <label for="reg-email" class="text-xs font-bold text-[#454c58] dark:text-[#d3d8e0]">Email address</label>
+          <input id="reg-email" v-model.trim="email" type="email" class="cinflix-input" autocomplete="email" placeholder="you@example.com" required />
         </div>
-
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="reg-email">
-            Email
-          </label>
-          <input
-            id="reg-email"
-            v-model.trim="email"
-            type="email"
-            class="cinflix-input"
-            placeholder="you@example.com"
-            required
-          />
+        <div class="space-y-2">
+          <label for="reg-password" class="text-xs font-bold text-[#454c58] dark:text-[#d3d8e0]">Password</label>
+          <input id="reg-password" v-model="password" type="password" class="cinflix-input" autocomplete="new-password" placeholder="Create a password" minlength="4" required />
         </div>
-
-        <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="reg-password">
-            Password
-          </label>
-          <input
-            id="reg-password"
-            v-model="password"
-            type="password"
-            class="cinflix-input"
-            placeholder="Create a password"
-            minlength="4"
-            required
-          />
-        </div>
-
-        <div v-if="genres.length" class="space-y-2">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]">
-            Preferred Genres (optional)
-          </label>
-          <GenrePicker v-model="selectedGenres" :genres="genres" />
-        </div>
-
-        <button type="submit" class="btn-primary w-full" :disabled="loading">
-          {{ loading ? 'Creating account...' : 'Create Account' }}
-        </button>
+        <button type="submit" class="btn-primary w-full !rounded-xl" :disabled="loading">{{ loading ? 'Creating your account…' : 'Create account' }} <span aria-hidden="true">→</span></button>
       </form>
 
-      <p class="text-center text-xs text-[#6e6559] dark:text-[#a39788]">
+      <p class="mt-6 text-center text-xs text-[#747c89] dark:text-[#aab2bf]">
         Already have an account?
-        <router-link to="/login" class="font-semibold text-[#c84b31] dark:text-[#e87a58] hover:underline">
-          Sign in
-        </router-link>
+        <router-link to="/login" class="font-extrabold text-[#e50914] hover:underline">Sign in</router-link>
       </p>
-    </div>
+      <p class="mt-8 text-center text-[10px] leading-5 text-[#8b929e]">Your genre preferences can be updated any time from your profile.</p>
+    </section>
   </div>
 </template>
 
 <script>
 import { useAuthStore } from '../../stores/auth'
-import { useMoviesStore } from '../../stores/movies'
-import GenrePicker from '../../components/GenrePicker.vue'
 
 export default {
   name: 'RegisterView',
-  components: {
-    GenrePicker,
-  },
   data() {
     return {
       username: '',
       email: '',
       password: '',
-      selectedGenres: [],
     }
   },
   computed: {
@@ -106,15 +70,6 @@ export default {
     error() {
       return useAuthStore().error
     },
-    genres() {
-      return useMoviesStore().genres
-    },
-  },
-  mounted() {
-    const moviesStore = useMoviesStore()
-    if (!moviesStore.genres.length) {
-      moviesStore.fetchGenres()
-    }
   },
   methods: {
     async handleSubmit() {
@@ -123,11 +78,10 @@ export default {
           username: this.username,
           email: this.email,
           password: this.password,
-          preferred_genres: this.selectedGenres,
         })
-        this.$router.push('/recommendations')
+        this.$router.push('/welcome/taste')
       } catch {
-        // error displayed from store
+        // The auth store exposes registration errors.
       }
     },
   },

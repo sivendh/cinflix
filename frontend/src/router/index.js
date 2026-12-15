@@ -7,6 +7,7 @@ import MovieDetailView from '../views/public/MovieDetailView.vue'
 import LoginView from '../views/public/LoginView.vue'
 import RegisterView from '../views/public/RegisterView.vue'
 import RecommendationsView from '../views/user/RecommendationsView.vue'
+import TasteOnboardingView from '../views/user/TasteOnboardingView.vue'
 import WatchlistView from '../views/user/WatchlistView.vue'
 import WatchedView from '../views/user/WatchedView.vue'
 import ListsView from '../views/user/ListsView.vue'
@@ -27,6 +28,12 @@ const routes = [
     path: '/discussions',
     name: 'discussions',
     component: DiscussionsView,
+  },
+  {
+    path: '/welcome/taste',
+    name: 'taste-onboarding',
+    component: TasteOnboardingView,
+    meta: { requiresAuth: true },
   },
   {
     path: '/recommendations',

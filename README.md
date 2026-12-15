@@ -5,6 +5,7 @@ A minimal movie discovery and personalized recommendation app built with **Flask
 ## Features
 
 - **Browse & Discover**: Search by title/keyword, filter by genre, language, release year, and rating, or pick a random title with **Surprise Me**.
+- **Personalized sign-up**: New accounts choose their favorite genres in a dedicated onboarding step before opening their recommendation hub.
 - **Watchlist, Watched & Reviews**: Save movies to your watchlist, mark them watched, rate (1–10), write reviews, and organize films into custom lists.
 - **ML Recommendations**: Personalized recommendations using `TfidfVectorizer` and `cosine_similarity` over preferred genres, rating-weighted history, and "Not Interested" feedback, plus *"Because You Watched"* shelves and similar movies.
 - **Recommendation Lab**: Surprise picks, similar-but-different discoveries, mood-led "Tonight" picks, rewatch favorites, hidden gems, and familiar-to-discovery ranking controls. "More like this" and "Less like this" feedback, a private taste profile, and user-scoped search, detail-view, and watchlist activity continually tune suggestions. "Next in the series" is inferred from numbered title patterns; runtime and authoritative franchise metadata are not available in the catalog.

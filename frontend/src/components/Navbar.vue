@@ -1,157 +1,60 @@
 <template>
-  <header class="sticky top-0 z-40 border-b border-[#dccdb5] dark:border-white/10 bg-[#f1ede4]/95 dark:bg-[#090909]/92 backdrop-blur-xl">
-    <div class="cinflix-container h-16 flex items-center justify-between gap-5">
-      <div class="flex items-center gap-6 min-w-0">
-        <router-link to="/" class="flex items-center gap-2.5 shrink-0 group">
-          <span class="editorial-title text-2xl leading-none text-[#181818] dark:text-[#f4f1ea]">
-            Cinflix
-          </span>
+  <header class="sticky top-0 z-40 border-b border-[#e7e9ef] bg-white/90 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#090b10]/90">
+    <div class="cinflix-container flex h-[68px] items-center gap-6">
+      <router-link to="/" class="flex shrink-0 items-center gap-2.5" aria-label="Cinflix home">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e50914] text-lg font-black text-white shadow-lg shadow-red-950/20">C</span>
+        <span class="text-xl font-extrabold tracking-[-0.06em] text-[#171a21] dark:text-white">cinflix</span>
+      </router-link>
+
+      <nav class="hidden items-center gap-1 xl:flex" aria-label="Main navigation">
+        <router-link to="/" class="streaming-link" exact-active-class="streaming-link-active">Discover</router-link>
+        <router-link v-if="isAuthenticated" to="/recommendations" class="streaming-link" active-class="streaming-link-active">For You</router-link>
+        <router-link v-if="isAuthenticated" to="/watchlist" class="streaming-link" active-class="streaming-link-active">My List</router-link>
+        <router-link v-if="isAuthenticated" to="/watched" class="streaming-link" active-class="streaming-link-active">Watched</router-link>
+        <router-link v-if="isAuthenticated" to="/lists" class="streaming-link" active-class="streaming-link-active">Collections</router-link>
+        <router-link to="/discussions" class="streaming-link" active-class="streaming-link-active">Community</router-link>
+        <router-link v-if="isAuthenticated" to="/rooms" class="streaming-link" active-class="streaming-link-active">Watch party</router-link>
+        <router-link v-if="isAdmin" to="/admin" class="streaming-link" active-class="streaming-link-active">Studio</router-link>
+      </nav>
+
+      <div class="ml-auto flex shrink-0 items-center gap-2">
+        <router-link v-if="isAuthenticated" to="/profile" class="hidden max-w-32 truncate rounded-full bg-[#f0f2f6] px-3 py-2 text-xs font-semibold text-[#414956] sm:block dark:bg-[#1b2029] dark:text-[#d4d9e1]">
+          {{ user?.username || 'My account' }}
         </router-link>
-
-        <nav class="hidden xl:flex items-center gap-1" aria-label="Main navigation">
-          <router-link
-            to="/"
-            class="px-3 py-2 rounded-full text-sm font-medium text-[#77746c] dark:text-[#aaa79e] hover:text-[#181818] dark:hover:text-[#f4f1ea] hover:bg-[#eeece5] dark:hover:bg-[#242423] transition"
-            exact-active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-          >
-            Browse
-          </router-link>
-          <router-link
-            to="/discussions"
-            class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
-            active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-          >
-            Forum
-          </router-link>
-          <template v-if="isAuthenticated">
-            <router-link
-              to="/recommendations"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
-              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-            >
-              For You
-            </router-link>
-            <router-link
-              to="/watchlist"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
-              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-            >
-              Watchlist
-            </router-link>
-            <router-link
-              to="/watched"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
-              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-            >
-              Watched
-            </router-link>
-            <router-link
-              to="/lists"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
-              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-            >
-              Lists
-            </router-link>
-            <router-link
-              to="/rooms"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
-              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-            >
-              Rooms
-            </router-link>
-            <router-link
-              to="/profile"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#6e6559] dark:text-[#a39788] hover:text-[#1f1c18] dark:hover:text-[#f3ede2] hover:bg-[#ebe3d3] dark:hover:bg-[#26211c] transition"
-              active-class="!bg-[#e6dcc8] dark:!bg-[#2c2620] !text-[#c84b31] dark:!text-[#e87a58] font-semibold"
-            >
-              Profile
-            </router-link>
-          </template>
-          <template v-if="isAdmin">
-            <router-link
-              to="/admin"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#4d7c5b] dark:text-[#7db48d] hover:bg-[#e5ede7] dark:hover:bg-[#222d25] transition"
-              exact-active-class="!bg-[#dbe7de] dark:!bg-[#27362b] font-semibold"
-            >
-              Admin
-            </router-link>
-            <router-link
-              to="/admin/add"
-              class="px-3 py-1.5 rounded-lg text-sm font-medium text-[#4d7c5b] dark:text-[#7db48d] hover:bg-[#e5ede7] dark:hover:bg-[#222d25] transition"
-              active-class="!bg-[#dbe7de] dark:!bg-[#27362b] font-semibold"
-            >
-              + Add Movie
-            </router-link>
-          </template>
-        </nav>
-      </div>
-
-      <div class="flex items-center gap-2.5 shrink-0">
         <button
           type="button"
-          class="flex h-9 w-9 items-center justify-center rounded-full border border-[#d9d5c9] text-[#333330] xl:hidden dark:border-[#343432] dark:text-[#dedbd3]"
-          :aria-expanded="mobileOpen"
-          aria-label="Toggle navigation"
-          @click="mobileOpen = !mobileOpen"
-        >
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          class="w-9 h-9 rounded-lg border border-[#d6cbb9] dark:border-[#3d352c] bg-[#fbf8f2] dark:bg-[#221e19] hover:bg-[#efe8da] dark:hover:bg-[#2e2821] flex items-center justify-center text-[#5c5347] dark:text-[#cfc4b4] transition cursor-pointer"
-          :title="theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
-          :aria-label="theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+          class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e3e6ec] text-[#4e5663] transition hover:bg-[#f1f3f7] dark:border-[#2b313c] dark:text-[#c5cad3] dark:hover:bg-[#1b2029]"
+          :aria-label="theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
           @click="toggleTheme"
         >
-          <svg v-if="theme === 'dark'" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-          <svg v-else class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
+          <svg v-if="theme === 'dark'" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+          <svg v-else class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" /></svg>
         </button>
-
         <template v-if="isAuthenticated">
-          <router-link
-            to="/profile"
-            class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#fbf8f2] dark:bg-[#221e19] border border-[#d6cbb9] dark:border-[#3d352c] text-xs font-medium text-[#2c2721] dark:text-[#e8dfd1]"
-          >
-            <span>{{ user ? user.username : 'User' }}</span>
-            <span v-if="isAdmin" class="px-1.5 py-0.5 rounded bg-[#c84b31] dark:bg-[#d95d39] text-[#fbf8f2] font-mono text-[10px] font-bold uppercase tracking-wider">
-              Admin
-            </span>
-          </router-link>
-          <button type="button" class="btn-secondary !py-1.5 !px-3 text-xs" @click="handleLogout">
-            Logout
-          </button>
+          <button type="button" class="hidden rounded-xl px-3 py-2 text-sm font-bold text-[#727987] hover:bg-[#f1f3f7] dark:text-[#aab2bf] dark:hover:bg-[#1b2029] sm:block" @click="handleLogout">Sign out</button>
         </template>
         <template v-else>
-          <router-link to="/login" class="btn-secondary !py-1.5 !px-3.5 text-xs">
-            Sign In
-          </router-link>
-          <router-link to="/register" class="btn-primary !py-1.5 !px-3.5 text-xs">
-            Sign Up
-          </router-link>
+          <router-link to="/login" class="hidden rounded-xl px-4 py-2.5 text-sm font-bold text-[#414956] hover:bg-[#f1f3f7] dark:text-[#e3e7ed] dark:hover:bg-[#1b2029] sm:block">Sign in</router-link>
+          <router-link to="/register" class="btn-primary !rounded-xl !px-4 !py-2.5 !text-xs sm:!text-sm">Join free</router-link>
         </template>
+        <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e3e6ec] text-[#4e5663] xl:hidden dark:border-[#2b313c] dark:text-[#c5cad3]" :aria-expanded="mobileOpen" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
       </div>
     </div>
-    <nav v-if="mobileOpen" class="cinflix-container border-t border-[#e1ded5] py-3 xl:hidden dark:border-[#282827]" aria-label="Mobile navigation">
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <router-link to="/" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Browse</router-link>
-        <router-link to="/discussions" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Forum</router-link>
-        <template v-if="isAuthenticated">
-          <router-link to="/recommendations" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">For You</router-link>
-          <router-link to="/watchlist" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Watchlist</router-link>
-          <router-link to="/watched" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Watched</router-link>
-          <router-link to="/lists" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Lists</router-link>
-          <router-link to="/rooms" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Rooms</router-link>
-          <router-link to="/profile" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Profile</router-link>
-        </template>
-        <router-link v-if="isAdmin" to="/admin" class="rounded-xl px-3 py-2 text-sm font-medium" @click="mobileOpen = false">Admin</router-link>
-      </div>
+
+    <nav v-if="mobileOpen" class="cinflix-container grid grid-cols-2 gap-1 border-t border-[#e7e9ef] py-3 xl:hidden dark:border-white/[0.07]" aria-label="Mobile navigation">
+      <router-link to="/" class="streaming-link" @click="mobileOpen = false">Discover</router-link>
+      <router-link v-if="!isAuthenticated" to="/login" class="streaming-link" @click="mobileOpen = false">Sign in</router-link>
+      <router-link v-if="isAuthenticated" to="/recommendations" class="streaming-link" @click="mobileOpen = false">For You</router-link>
+      <router-link v-if="isAuthenticated" to="/watchlist" class="streaming-link" @click="mobileOpen = false">My List</router-link>
+      <router-link v-if="isAuthenticated" to="/watched" class="streaming-link" @click="mobileOpen = false">Watched</router-link>
+      <router-link v-if="isAuthenticated" to="/lists" class="streaming-link" @click="mobileOpen = false">Collections</router-link>
+      <router-link to="/discussions" class="streaming-link" @click="mobileOpen = false">Community</router-link>
+      <router-link v-if="isAuthenticated" to="/rooms" class="streaming-link" @click="mobileOpen = false">Watch party</router-link>
+      <router-link v-if="isAuthenticated" to="/profile" class="streaming-link" @click="mobileOpen = false">Profile</router-link>
+      <router-link v-if="isAdmin" to="/admin" class="streaming-link" @click="mobileOpen = false">Studio</router-link>
+      <button v-if="isAuthenticated" type="button" class="streaming-link text-left" @click="handleLogout">Sign out</button>
     </nav>
   </header>
 </template>
@@ -181,16 +84,16 @@ export default {
   },
   methods: {
     toggleTheme() {
-      const next = this.theme === 'dark' ? 'light' : 'dark'
-      this.theme = next
-      document.documentElement.setAttribute('data-theme', next)
-      localStorage.setItem('cinflix_theme', next)
+      this.theme = this.theme === 'dark' ? 'light' : 'dark'
+      document.documentElement.setAttribute('data-theme', this.theme)
+      localStorage.setItem('cinflix_theme', this.theme)
     },
     handleLogout() {
       useAuthStore().logout()
       const movies = useMoviesStore()
       movies.watchlist = []
       movies.watched = []
+      this.mobileOpen = false
       this.$router.push('/login')
     },
   },

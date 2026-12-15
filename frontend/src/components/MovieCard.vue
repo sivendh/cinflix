@@ -1,6 +1,6 @@
 <template>
   <article class="group min-w-0">
-    <router-link :to="`/movies/${movie.id}`" class="relative block aspect-[2/3] overflow-hidden rounded-md bg-[#e2dbc9] dark:bg-[#1a1a1a]">
+    <router-link :to="`/movies/${movie.id}`" class="relative block aspect-[2/3] overflow-hidden rounded-2xl bg-[#e5e8ed] shadow-md shadow-black/5 transition group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/20 dark:bg-[#181d26]">
       <img
         v-if="movie.poster_url && !imgError"
         :src="movie.poster_url"
@@ -19,7 +19,7 @@
       <div class="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-2">
         <span
           v-if="matchPercent !== null"
-          class="px-2 py-0.5 rounded bg-[#4d7c5b] text-[#fbf8f2] font-mono text-[11px] font-semibold shadow-xs"
+          class="rounded-md bg-[#18794e] px-2 py-1 font-mono text-[11px] font-bold text-white shadow-sm"
         >
           {{ matchPercent }}%
         </span>
@@ -27,7 +27,7 @@
 
         <span
           v-if="formattedRating"
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#181512]/80 text-[#f2b84b] font-mono text-[11px] font-semibold border border-white/10"
+          class="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#090b10]/85 px-2 py-1 font-mono text-[11px] font-bold text-[#ffd166]"
         >
           &#9733; {{ formattedRating }}
         </span>
@@ -44,8 +44,8 @@
           class="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold border transition cursor-pointer"
           :class="
             inWatchlist
-              ? 'bg-[#c84b31] border-[#c84b31] text-[#fbf8f2]'
-              : 'bg-[#181512]/80 border-white/15 text-[#f3ede2] hover:bg-[#c84b31]'
+              ? 'bg-[#e50914] border-[#e50914] text-white'
+              : 'bg-[#090b10]/80 border-white/20 text-white hover:bg-[#e50914]'
           "
           :title="inWatchlist ? 'Remove from Watchlist' : 'Add to Watchlist'"
           :disabled="busy"
@@ -59,8 +59,8 @@
           class="w-8 h-8 rounded-lg flex items-center justify-center text-xs border transition cursor-pointer"
           :class="
             watched
-              ? 'bg-[#4d7c5b] border-[#4d7c5b] text-[#fbf8f2]'
-              : 'bg-[#181512]/80 border-white/15 text-[#f3ede2] hover:bg-[#4d7c5b]'
+              ? 'bg-[#18794e] border-[#18794e] text-white'
+              : 'bg-[#090b10]/80 border-white/20 text-white hover:bg-[#18794e]'
           "
           :title="watched ? 'Marked as Watched' : 'Mark as Watched'"
           :disabled="busy"
@@ -85,32 +85,32 @@
     <div class="pt-3 flex flex-col gap-1.5">
       <router-link
         :to="`/movies/${movie.id}`"
-        class="truncate text-sm font-semibold text-[#181818] dark:text-[#f4f1ea] hover:text-[#9b4a32] dark:hover:text-[#e38d70] transition"
+        class="truncate text-sm font-bold text-[#171a21] dark:text-[#f5f7fa] hover:text-[#e50914] transition"
         :title="movie.title"
       >
         {{ movie.title }}
       </router-link>
-      <div class="flex items-center gap-1.5 truncate text-xs text-[#77746c] dark:text-[#aaa79e]">
+      <div class="flex items-center gap-1.5 truncate text-xs text-[#7b8390] dark:text-[#9da6b4]">
         <span class="font-mono">{{ releaseYear || '—' }}</span>
         <span v-if="primaryGenre">&middot;</span>
         <span v-if="primaryGenre" class="truncate">{{ primaryGenre }}</span>
       </div>
       <div
         v-if="movie.match_reason"
-        class="mt-0.5 text-[11px] text-[#9b6c2f] dark:text-[#d6a85b] truncate"
+        class="mt-0.5 truncate text-[11px] text-[#a86524] dark:text-[#e6b45e]"
         :title="movie.match_reason"
       >
         {{ movie.match_reason }}
       </div>
       <div v-if="dismissible" class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-        <button type="button" class="text-[10px] font-semibold text-[#77746c] hover:text-[#4d7c5b] dark:text-[#aaa79e]" @click="$emit('feedback', { movie, value: 1 })">
+        <button type="button" class="text-[10px] font-semibold text-[#7b8390] hover:text-[#18794e] dark:text-[#9da6b4]" @click="$emit('feedback', { movie, value: 1 })">
           More like this
         </button>
-        <button type="button" class="text-[10px] font-semibold text-[#77746c] hover:text-[#a3331d] dark:text-[#aaa79e]" @click="$emit('feedback', { movie, value: -1 })">
+        <button type="button" class="text-[10px] font-semibold text-[#7b8390] hover:text-[#e50914] dark:text-[#9da6b4]" @click="$emit('feedback', { movie, value: -1 })">
           Less like this
         </button>
       </div>
-      <div v-if="showUserRating && movie.user_rating" class="mt-1 font-mono text-xs font-medium text-[#b45309] dark:text-[#f2b84b]">
+      <div v-if="showUserRating && movie.user_rating" class="mt-1 font-mono text-xs font-bold text-[#a86524] dark:text-[#ffd166]">
         &#9733; {{ movie.user_rating }}/10
       </div>
     </div>
