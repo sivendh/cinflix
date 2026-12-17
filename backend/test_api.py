@@ -446,6 +446,17 @@ class CinflixAPITestCase(unittest.TestCase):
             self.assertIn(key, dash["metrics"])
         self.assertGreaterEqual(len(dash["top_watchlisted"]), 1)
         self.assertGreaterEqual(len(dash["top_rated"]), 1)
+        self.assertIn("user_rating_avg", dash["top_rated"][0])
+        self.assertIn("user_rating_count", dash["top_rated"][0])
+        self.assertEqual(len(dash["signup_trend"]), 12)
+        self.assertEqual(len(dash["activity_trend"]), 12)
+        self.assertTrue(
+            all(
+                {"month", "searches", "movie_views", "watchlist_adds", "watchlist_removes"}
+                <= row.keys()
+                for row in dash["activity_trend"]
+            )
+        )
         self.assertGreaterEqual(len(dash["users"]), 2)
         self.assertIn("watched_count", dash["users"][0])
 

@@ -89,6 +89,12 @@ const routes = [
     component: MovieDetailView,
   },
   {
+    path: '/admin/login',
+    name: 'admin-login',
+    component: LoginView,
+    meta: { guestOnly: true },
+  },
+  {
     path: '/login',
     name: 'login',
     component: LoginView,
@@ -142,7 +148,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.guestOnly && auth.isAuthenticated) {
-    return { name: 'home' }
+    return { name: auth.isAdmin ? 'admin-dashboard' : 'home' }
   }
 
   return true

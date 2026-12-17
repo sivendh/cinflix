@@ -1,12 +1,21 @@
 """Admin analytics dashboard routes."""
 
 from collections import Counter
+from datetime import datetime, timezone
 
 from flask_restful import Resource
 from sqlalchemy import case, func
 
 from auth import get_required_user_id, role_required
-from models import CustomList, Movie, User, UserMovie, db, parse_genres
+from models import (
+    CustomList,
+    Movie,
+    RecommendationEvent,
+    User,
+    UserMovie,
+    db,
+    parse_genres,
+)
 from services import serialize_movies
 
 
@@ -83,7 +92,11 @@ class AdminDashboardResource(Resource):
 
         # Top user-rated movies
         top_rated_rows = (
-            db.session.query(Movie)
+            db.session.query(
+                Movie,
+                func.avg(UserMovie.rating).label("user_rating_avg"),
+                func.count(UserMovie.rating).label("user_rating_count"),
+            )
             .join(UserMovie, UserMovie.movie_id == Movie.id)
             .filter(UserMovie.rating.isnot(None))
             .group_by(Movie.id)
@@ -95,7 +108,17 @@ class AdminDashboardResource(Resource):
             .limit(5)
             .all()
         )
-        top_rated = serialize_movies(top_rated_rows, user_id=admin_user_id)
+        top_rated = []
+        if top_rated_rows:
+            rated_movies = serialize_movies(
+                [movie for movie, _, _ in top_rated_rows], user_id=admin_user_id
+            )
+            for item, (_, rating_avg, rating_count) in zip(
+                rated_movies, top_rated_rows
+            ):
+                item["user_rating_avg"] = round(float(rating_avg), 2)
+                item["user_rating_count"] = int(rating_count)
+                top_rated.append(item)
 
         # Rating distribution (1..10)
         dist_rows = (
@@ -232,6 +255,66 @@ class AdminDashboardResource(Resource):
                 }
             )
 
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        current_month = now.year * 12 + now.month - 1
+        trend_months = []
+        for offset in range(11, -1, -1):
+            year, month_index = divmod(current_month - offset, 12)
+            trend_months.append(datetime(year, month_index + 1, 1))
+        next_month = (
+            datetime(now.year + 1, 1, 1)
+            if now.month == 12
+            else datetime(now.year, now.month + 1, 1)
+        )
+
+        signup_counts = Counter(
+            user["created_at"][:7]
+            for user in users_data
+            if user["role"] != "admin" and user["created_at"]
+        )
+        signup_trend = [
+            {
+                "month": month.strftime("%Y-%m"),
+                "count": signup_counts[month.strftime("%Y-%m")],
+            }
+            for month in trend_months
+        ]
+
+        activity_counts = {
+            month.strftime("%Y-%m"): Counter() for month in trend_months
+        }
+        event_rows = (
+            db.session.query(RecommendationEvent.action, RecommendationEvent.created_at)
+            .join(User, User.id == RecommendationEvent.user_id)
+            .filter(
+                User.role != "admin",
+                RecommendationEvent.created_at >= trend_months[0],
+                RecommendationEvent.created_at < next_month,
+            )
+            .all()
+        )
+        tracked_actions = {
+            "search": "searches",
+            "movie_view": "movie_views",
+            "watchlist_add": "watchlist_adds",
+            "watchlist_remove": "watchlist_removes",
+        }
+        for action, created_at in event_rows:
+            activity_key = tracked_actions.get(action)
+            if activity_key and created_at:
+                activity_counts[created_at.strftime("%Y-%m")][activity_key] += 1
+
+        activity_trend = [
+            {
+                "month": month.strftime("%Y-%m"),
+                **{
+                    key: activity_counts[month.strftime("%Y-%m")][key]
+                    for key in tracked_actions.values()
+                },
+            }
+            for month in trend_months
+        ]
+
         return {
             "metrics": metrics,
             "top_watchlisted": top_watchlisted,
@@ -242,4 +325,6 @@ class AdminDashboardResource(Resource):
             "language_breakdown": language_breakdown,
             "recent_reviews": recent_reviews,
             "users": users_data,
+            "signup_trend": signup_trend,
+            "activity_trend": activity_trend,
         }, 200

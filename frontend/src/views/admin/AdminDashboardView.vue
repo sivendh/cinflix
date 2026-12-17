@@ -3,13 +3,17 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
-          Admin Insights
+          Studio Dashboard
         </h1>
         <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
-          Catalog analytics, engagement breakdown, ratings distribution, and user activity.
+          A clear view of Cinflix membership, catalog engagement, and community activity.
         </p>
       </div>
       <div class="flex items-center gap-2">
+        <span v-if="lastUpdated" class="hidden text-xs text-[#6e6559] dark:text-[#a39788] sm:inline">
+          Updated {{ lastUpdated }}
+        </span>
+        <router-link to="/" class="btn-secondary !py-2 !px-3.5 text-xs">View site</router-link>
         <button type="button" class="btn-secondary !py-2 !px-3.5 text-xs" :disabled="loading" @click="loadDashboard">
           Refresh
         </button>
@@ -30,17 +34,24 @@
 
     <template v-else-if="dashboard">
       <!-- KPI Grid -->
-      <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div class="cinflix-card p-4 space-y-1">
-          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Movies</span>
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Catalog titles</span>
           <strong class="block font-mono text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
             {{ (metrics.total_movies ?? 0).toLocaleString() }}
           </strong>
         </div>
         <div class="cinflix-card p-4 space-y-1">
-          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Users</span>
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Members</span>
           <strong class="block font-mono text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
-            {{ metrics.total_users ?? 0 }}
+            {{ memberCount.toLocaleString() }}
+          </strong>
+          <span class="text-[10px] text-[#8c8274]">excluding admins</span>
+        </div>
+        <div class="cinflix-card p-4 space-y-1">
+          <span class="text-[11px] font-medium text-[#6e6559] dark:text-[#a39788]">Active members</span>
+          <strong class="block font-mono text-xl font-bold text-[#4d7c5b] dark:text-[#7db48d]">
+            {{ activeMemberCount.toLocaleString() }}
           </strong>
         </div>
         <div class="cinflix-card p-4 space-y-1">
@@ -80,6 +91,11 @@
           </strong>
         </div>
       </section>
+
+      <AdminAnalyticsCharts
+        :signup-trend="dashboard.signup_trend"
+        :activity-trend="dashboard.activity_trend"
+      />
 
       <!-- Insights Charts Row -->
       <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -223,7 +239,7 @@
             <thead>
               <tr class="border-b border-[#dfd5c5] dark:border-[#383129] text-left text-xs text-[#6e6559] dark:text-[#a39788]">
                 <th class="pb-2 font-medium">Movie</th>
-                <th class="pb-2 font-medium text-right">Avg</th>
+                <th class="pb-2 font-medium text-right">Avg · votes</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[#e9e1d3] dark:divide-[#302922]">
@@ -234,7 +250,8 @@
                   </router-link>
                 </td>
                 <td class="py-2 text-right font-mono text-xs font-semibold text-[#b45309] dark:text-[#f2b84b]">
-                  &#9733; {{ Number(item.user_rating_avg ?? item.vote_average ?? 0).toFixed(1) }}
+                  &#9733; {{ Number(item.user_rating_avg ?? 0).toFixed(1) }}
+                  <span class="font-normal text-[#8c8274]">· {{ item.user_rating_count ?? 0 }}</span>
                 </td>
               </tr>
             </tbody>
@@ -327,15 +344,18 @@
 
 <script>
 import { api } from '../../api'
+import AdminAnalyticsCharts from '../../components/admin/AdminAnalyticsCharts.vue'
 
 export default {
   name: 'AdminDashboardView',
+  components: { AdminAnalyticsCharts },
   data() {
     return {
       dashboard: null,
       loading: false,
       error: '',
       userSearch: '',
+      lastUpdated: '',
     }
   },
   computed: {
@@ -366,6 +386,24 @@ export default {
     users() {
       return this.dashboard?.users || []
     },
+    members() {
+      return this.users.filter((user) => user.role !== 'admin')
+    },
+    memberCount() {
+      return this.members.length
+    },
+    activeMembers() {
+      return this.members.filter(
+        (user) =>
+          user.watched_count > 0 ||
+          user.watchlist_count > 0 ||
+          user.ratings_count > 0 ||
+          user.reviews_count > 0
+      )
+    },
+    activeMemberCount() {
+      return this.activeMembers.length
+    },
     filteredUsers() {
       if (!this.userSearch) return this.users
       const q = this.userSearch.toLowerCase()
@@ -394,6 +432,10 @@ export default {
       this.error = ''
       try {
         this.dashboard = await api.get('/admin/dashboard')
+        this.lastUpdated = new Date().toLocaleTimeString([], {
+          hour: 'numeric',
+          minute: '2-digit',
+        })
       } catch (err) {
         this.error = err.message || 'Failed to load admin dashboard.'
       } finally {
