@@ -39,6 +39,7 @@ from routes.room_routes import (
     WatchRoomVoteResource,
     WatchRoomWatchResource,
 )
+from routes.search_routes import QuickSearchResource
 from routes.user_movie_routes import (
     BlendRecommendationsResource,
     PromptRecommendationsResource,
@@ -120,3 +121,5 @@ def register_routes(api: Api) -> None:
         DiscussionReplyDetailResource,
         "/api/discussions/replies/<int:reply_id>",
     )
+
+    api.add_resource(QuickSearchResource, "/api/search")

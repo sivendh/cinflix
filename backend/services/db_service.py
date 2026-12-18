@@ -144,6 +144,17 @@ def _ensure_user_movies_columns() -> None:
             )
             altered = True
 
+    list_rows = db.session.execute(text("PRAGMA table_info(custom_lists)")).fetchall()
+    if list_rows:
+        list_cols = {row[1] for row in list_rows}
+        if "is_public" not in list_cols:
+            db.session.execute(
+                text(
+                    "ALTER TABLE custom_lists ADD COLUMN is_public BOOLEAN NOT NULL DEFAULT 0"
+                )
+            )
+            altered = True
+
     if altered:
         db.session.commit()
 

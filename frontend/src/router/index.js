@@ -3,6 +3,7 @@ import { useAuthStore } from '../stores/auth'
 
 import DiscussionsView from '../views/public/DiscussionsView.vue'
 import HomeView from '../views/public/HomeView.vue'
+import PublicListView from '../views/public/PublicListView.vue'
 import MovieDetailView from '../views/public/MovieDetailView.vue'
 import LoginView from '../views/public/LoginView.vue'
 import RegisterView from '../views/public/RegisterView.vue'
@@ -58,6 +59,11 @@ const routes = [
     name: 'lists',
     component: ListsView,
     meta: { requiresAuth: true },
+  },
+  {
+    path: '/lists/:id',
+    name: 'public-list',
+    component: PublicListView,
   },
   {
     path: '/profile',

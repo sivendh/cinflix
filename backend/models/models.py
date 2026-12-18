@@ -305,6 +305,7 @@ class CustomList(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     name = db.Column(db.String(120), nullable=False)
     description = db.Column(db.Text, default="", nullable=False)
+    is_public = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=_utcnow, nullable=False)
 
     items = db.relationship(

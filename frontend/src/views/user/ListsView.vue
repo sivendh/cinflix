@@ -28,6 +28,10 @@
           {{ creating ? 'Creating...' : '+ Create List' }}
         </button>
       </div>
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4] cursor-pointer">
+        <input v-model="form.is_public" type="checkbox" class="accent-[#e50914]" />
+        <span>Make public (anyone with the link can view)</span>
+      </label>
       <div
         v-if="formError"
         class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3 py-2 text-xs text-[#a3331d] dark:text-[#f08c78]"
@@ -60,14 +64,38 @@
               {{ (list.movie_count ?? (list.movies ? list.movies.length : 0)) === 1 ? 'movie' : 'movies' }}
             </span>
           </div>
-          <button
-            type="button"
-            class="btn-danger !py-1.5 !px-3 text-xs"
-            :disabled="busyId === list.id"
-            @click="handleDeleteList(list)"
-          >
-            Delete
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              class="btn-secondary !py-1 !px-2.5 text-xs"
+              @click="toggleVisibility(list)"
+            >
+              {{ list.is_public ? 'Public' : 'Private' }}
+            </button>
+            <button
+              v-if="list.is_public"
+              type="button"
+              class="btn-secondary !py-1 !px-2.5 text-xs"
+              @click="copyShareLink(list)"
+            >
+              {{ copiedId === list.id ? 'Copied!' : 'Copy Link' }}
+            </button>
+            <router-link
+              v-if="list.is_public"
+              :to="`/lists/${list.id}`"
+              class="btn-secondary !py-1 !px-2.5 text-xs"
+            >
+              Open
+            </router-link>
+            <button
+              type="button"
+              class="btn-danger !py-1.5 !px-3 text-xs"
+              :disabled="busyId === list.id"
+              @click="handleDeleteList(list)"
+            >
+              Delete
+            </button>
+          </div>
         </div>
 
         <div
@@ -130,10 +158,12 @@ export default {
       loading: false,
       creating: false,
       busyId: null,
+      copiedId: null,
       formError: '',
       form: {
         name: '',
         description: '',
+        is_public: false,
       },
     }
   },
@@ -164,15 +194,38 @@ export default {
         const data = await api.post('/lists', {
           name: this.form.name,
           description: this.form.description,
+          is_public: this.form.is_public,
         })
         const created = this.normalizeList(data.list || data)
         this.lists = [created, ...this.lists]
         this.form.name = ''
         this.form.description = ''
+        this.form.is_public = false
       } catch (err) {
         this.formError = err.message || 'Could not create list.'
       } finally {
         this.creating = false
+      }
+    },
+    async toggleVisibility(list) {
+      const data = await api.put(`/lists/${list.id}`, {
+        is_public: !list.is_public,
+      })
+      if (data && data.list) {
+        const updated = this.normalizeList(data.list)
+        this.lists = this.lists.map((l) => (l.id === list.id ? updated : l))
+      }
+    },
+    async copyShareLink(list) {
+      const url = `${window.location.origin}/lists/${list.id}`
+      try {
+        await navigator.clipboard.writeText(url)
+        this.copiedId = list.id
+        setTimeout(() => {
+          if (this.copiedId === list.id) this.copiedId = null
+        }, 2000)
+      } catch {
+        // clipboard unavailable
       }
     },
     async handleDeleteList(list) {

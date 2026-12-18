@@ -882,6 +882,60 @@ class CinflixAPITestCase(unittest.TestCase):
         )
         self.assertEqual(del_thread.status_code, 200)
 
+    def test_17_public_lists_and_quick_search(self) -> None:
+        """Custom lists can be toggled public/private and /api/search returns movies, lists, and rooms."""
+        token, _ = self._login("user@cinflix.com", "user123")
+        movie_id = self.client.get("/api/movies?per_page=1").get_json()["movies"][0]["id"]
+
+        # Create private list
+        create_resp = self.client.post(
+            "/api/lists",
+            json={"name": "Weekend Gems", "description": "Curated picks", "is_public": False},
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(create_resp.status_code, 201)
+        list_id = create_resp.get_json()["list"]["id"]
+        self.assertFalse(create_resp.get_json()["list"]["is_public"])
+
+        # Add a movie
+        self.client.post(
+            f"/api/lists/{list_id}/movies",
+            json={"movie_id": movie_id},
+            headers=self._auth_headers(token),
+        )
+
+        # Unauthenticated cannot view private list
+        priv_resp = self.client.get(f"/api/lists/{list_id}")
+        self.assertEqual(priv_resp.status_code, 403)
+
+        # Toggle to public
+        pub_resp = self.client.put(
+            f"/api/lists/{list_id}",
+            json={"is_public": True},
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(pub_resp.status_code, 200)
+        self.assertTrue(pub_resp.get_json()["list"]["is_public"])
+
+        # Unauthenticated can now view public list
+        view_resp = self.client.get(f"/api/lists/{list_id}")
+        self.assertEqual(view_resp.status_code, 200)
+        self.assertEqual(view_resp.get_json()["list"]["name"], "Weekend Gems")
+        self.assertEqual(view_resp.get_json()["list"]["movie_count"], 1)
+
+        # Quick search finds public list and movies
+        search_resp = self.client.get(
+            "/api/search?q=Weekend",
+            headers=self._auth_headers(token),
+        )
+        self.assertEqual(search_resp.status_code, 200)
+        s_data = search_resp.get_json()
+        self.assertTrue(any(l["id"] == list_id for l in s_data["lists"]))
+
+        movie_search = self.client.get("/api/search?q=Spider")
+        self.assertEqual(movie_search.status_code, 200)
+        self.assertGreater(len(movie_search.get_json()["movies"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

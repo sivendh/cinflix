@@ -18,6 +18,19 @@
       </nav>
 
       <div class="ml-auto flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          class="hidden items-center gap-2 rounded-xl border border-[#e3e6ec] px-3 py-2 text-xs font-semibold text-[#4e5663] transition hover:bg-[#f1f3f7] sm:inline-flex dark:border-[#2b313c] dark:text-[#c5cad3] dark:hover:bg-[#1b2029] cursor-pointer"
+          title="Quick search (Ctrl+K or /)"
+          @click="openSearch"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <span>Search</span>
+          <kbd class="rounded border border-[#dfe3ea] px-1 py-0.5 text-[10px] dark:border-[#2b313c]">⌘K</kbd>
+        </button>
         <router-link v-if="isAuthenticated" to="/profile" class="hidden max-w-32 truncate rounded-full bg-[#f0f2f6] px-3 py-2 text-xs font-semibold text-[#414956] sm:block dark:bg-[#1b2029] dark:text-[#d4d9e1]">
           {{ user?.username || 'My account' }}
         </router-link>
@@ -83,6 +96,9 @@ export default {
     },
   },
   methods: {
+    openSearch() {
+      window.dispatchEvent(new CustomEvent('cinflix:open-search'))
+    },
     toggleTheme() {
       this.theme = this.theme === 'dark' ? 'light' : 'dark'
       document.documentElement.setAttribute('data-theme', this.theme)
