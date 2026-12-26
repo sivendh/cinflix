@@ -59,7 +59,7 @@
           </div>
           <button type="submit" class="btn-primary !rounded-xl">Search films</button>
         </form>
-        <div class="mt-3 flex flex-wrap gap-2">
+        <div class="mt-3 flex flex-wrap items-center gap-2">
           <select v-model="selectedGenre" class="cinflix-select" aria-label="Filter by genre" @change="onFilterChange">
             <option value="">All genres</option>
             <option v-for="genre in genres" :key="genre" :value="genre">{{ genre }}</option>
@@ -74,33 +74,56 @@
             <option value="">Every language</option>
             <option v-for="lang in languages" :key="lang" :value="lang">{{ lang.toUpperCase() }}</option>
           </select>
+          <select v-model="minRating" class="cinflix-select" aria-label="Minimum rating" @change="onFilterChange">
+            <option value="">Any rating</option>
+            <option value="5">5+ &#9733;</option>
+            <option value="6">6+ &#9733;</option>
+            <option value="7">7+ &#9733;</option>
+            <option value="8">8+ &#9733;</option>
+          </select>
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="ml-auto rounded-xl px-3 py-2 text-xs font-bold text-[#e50914] transition hover:bg-[#e50914]/10 cursor-pointer"
+            @click="resetFilters"
+          >
+            Reset filters
+          </button>
         </div>
       </section>
 
-      <div v-if="error" class="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">{{ error }}</div>
+      <div v-if="error" class="alert-error">{{ error }}</div>
       <div v-if="activityError" class="text-xs text-red-700 dark:text-red-300">{{ activityError }}</div>
 
-      <section v-if="recentMovies.length" class="space-y-4">
-        <div class="flex items-end justify-between">
-          <div><p class="eyebrow">Pick up where you left off</p><h2 class="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Recently viewed</h2></div>
-          <button type="button" class="text-xs font-bold text-[#727987] hover:text-[#e50914]" @click="clearRecent">Clear</button>
-        </div>
-        <div class="flex gap-4 overflow-x-auto pb-2">
-          <div v-for="movie in recentMovies" :key="movie.id" class="w-36 shrink-0 sm:w-44"><MovieCard :movie="movie" /></div>
-        </div>
-      </section>
+      <MovieShelf
+        v-if="recentMovies.length"
+        eyebrow="Pick up where you left off"
+        title="Recently viewed"
+        :movies="recentMovies"
+      >
+        <template #action>
+          <button type="button" class="text-xs font-bold text-[#727987] hover:text-[#e50914] cursor-pointer" @click="clearRecent">
+            Clear
+          </button>
+        </template>
+      </MovieShelf>
 
-      <section v-if="personalizedMovies.length" class="space-y-4">
-        <div><p class="eyebrow">Picked around your taste</p><h2 class="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Made for you</h2></div>
-        <div class="flex gap-4 overflow-x-auto pb-2">
-          <div v-for="movie in personalizedMovies" :key="movie.id" class="w-36 shrink-0 sm:w-44"><MovieCard :movie="movie" /></div>
-        </div>
-        <router-link to="/recommendations" class="inline-flex text-xs font-bold text-[#e50914] hover:underline">Open your recommendation hub →</router-link>
-      </section>
+      <MovieShelf
+        v-if="personalizedMovies.length"
+        eyebrow="Picked around your taste"
+        title="Made for you"
+        :movies="personalizedMovies"
+      >
+        <template #action>
+          <router-link to="/recommendations" class="text-xs font-bold text-[#e50914] hover:underline whitespace-nowrap">
+            See all →
+          </router-link>
+        </template>
+      </MovieShelf>
 
       <section v-if="genres.length" class="space-y-4">
         <div><p class="eyebrow">Browse by category</p><h2 class="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Choose your world</h2></div>
-        <div class="flex gap-2 overflow-x-auto pb-2">
+        <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
           <button v-for="genre in ['', ...genres.slice(0, 16)]" :key="genre || 'all'" type="button" class="shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition"
             :class="selectedGenre === genre ? 'border-[#e50914] bg-[#e50914] text-white' : 'border-[#dfe3ea] bg-white text-[#4c5360] hover:border-[#e50914] dark:border-[#2b313c] dark:bg-[#141820] dark:text-[#d7dbe3]'"
             @click="selectGenre(genre)">{{ genre || 'All films' }}</button>
@@ -134,10 +157,11 @@ import { api } from '../../api'
 import { useAuthStore } from '../../stores/auth'
 import { normalizeMovie, useMoviesStore } from '../../stores/movies'
 import MovieCard from '../../components/MovieCard.vue'
+import MovieShelf from '../../components/MovieShelf.vue'
 
 export default {
   name: 'HomeView',
-  components: { MovieCard },
+  components: { MovieCard, MovieShelf },
   data() {
     return {
       movies: [],
@@ -155,6 +179,7 @@ export default {
       search: '',
       selectedGenre: '',
       language: '',
+      minRating: '',
       sortBy: 'popularity',
       currentPage: 1,
       perPage: 24,
@@ -173,6 +198,9 @@ export default {
       if (this.search) return `Results for “${this.search}”`
       if (this.selectedGenre) return `${this.selectedGenre} films`
       return 'Popular right now'
+    },
+    hasActiveFilters() {
+      return Boolean(this.search || this.selectedGenre || this.language || this.minRating || this.sortBy !== 'popularity')
     },
   },
   mounted() {
@@ -200,6 +228,7 @@ export default {
           q: this.search,
           genre: this.selectedGenre,
           language: this.language,
+          min_rating: this.minRating,
           sort: this.sortBy,
           page: this.currentPage,
           per_page: this.perPage,
@@ -281,6 +310,15 @@ export default {
     },
     selectGenre(genre) {
       this.selectedGenre = genre
+      this.currentPage = 1
+      this.loadMovies()
+    },
+    resetFilters() {
+      this.search = ''
+      this.selectedGenre = ''
+      this.language = ''
+      this.minRating = ''
+      this.sortBy = 'popularity'
       this.currentPage = 1
       this.loadMovies()
     },

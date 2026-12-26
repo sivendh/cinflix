@@ -100,7 +100,7 @@
         </div>
       </section>
 
-      <p v-if="mode === 'tonight'" class="text-xs text-[#77746c] dark:text-[#aaa79e]">
+      <p v-if="mode === 'tonight'" class="text-xs text-[#747c89] dark:text-[#aab2bf]">
         Mood-matched picks tuned to your taste. Runtime information isn’t available in this catalogue.
       </p>
 
@@ -110,23 +110,23 @@
           <div>
             <p class="eyebrow">What you tend to like</p>
             <div class="mt-2 flex flex-wrap gap-2">
-              <span v-for="item in tasteProfile.top_genres" :key="item.genre" class="rounded-full bg-[#e8f0e9] px-3 py-1 text-xs text-[#42684b] dark:bg-[#1d2b20] dark:text-[#a9cfb0]">{{ item.genre }}</span>
-              <span v-if="!tasteProfile.top_genres?.length" class="text-xs text-[#77746c]">Rate or save a few movies to build your profile.</span>
+              <span v-for="item in tasteProfile.top_genres" :key="item.genre" class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">{{ item.genre }}</span>
+              <span v-if="!tasteProfile.top_genres?.length" class="text-xs text-[#747c89] dark:text-[#aab2bf]">Rate or save a few movies to build your profile.</span>
             </div>
-            <p v-if="tasteProfile.avoid_genres?.length" class="mt-3 text-xs text-[#77746c]">Often skipped: {{ tasteProfile.avoid_genres.map((item) => item.genre).join(', ') }}</p>
-            <p v-if="tasteProfile.top_rated?.length" class="mt-3 text-xs text-[#77746c]">
+            <p v-if="tasteProfile.avoid_genres?.length" class="mt-3 text-xs text-[#747c89] dark:text-[#aab2bf]">Often skipped: {{ tasteProfile.avoid_genres.map((item) => item.genre).join(', ') }}</p>
+            <p v-if="tasteProfile.top_rated?.length" class="mt-3 text-xs text-[#747c89] dark:text-[#aab2bf]">
               Highest rated: {{ tasteProfile.top_rated.map((item) => `${item.title} (${item.rating}/10)`).join(' · ') }}
             </p>
           </div>
           <div>
             <p class="eyebrow">Signals used</p>
-            <p class="mt-2 text-xs leading-5 text-[#77746c]">
+            <p class="mt-2 text-xs leading-5 text-[#747c89] dark:text-[#aab2bf]">
               {{ tasteProfile.signals.movie_views }} film views · {{ tasteProfile.signals.searches }} searches · {{ tasteProfile.signals.watchlist_adds }} saves · {{ tasteProfile.signals.watchlist_removals }} removals · {{ tasteProfile.signals.more }} “more like this” · {{ tasteProfile.signals.less }} “less like this”
             </p>
-            <button type="button" class="mt-3 text-xs font-semibold text-[#9b4a32]" @click="clearSearchActivity">Clear saved searches</button>
+            <button type="button" class="mt-3 text-xs font-semibold text-[#e50914]" @click="clearSearchActivity">Clear saved searches</button>
           </div>
         </div>
-        <p v-else class="mt-3 text-xs text-[#77746c]">Loading your private recommendation signals…</p>
+        <p v-else class="mt-3 text-xs text-[#747c89] dark:text-[#aab2bf]">Loading your private recommendation signals…</p>
       </details>
 
       <div
@@ -136,8 +136,8 @@
         {{ error }}
       </div>
 
-      <div v-if="loading" class="py-20 flex justify-center">
-        <div class="h-8 w-8 animate-spin rounded-full border-2 border-[#e50914] border-t-transparent" />
+      <div v-if="loading" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        <div v-for="n in 12" :key="n" class="aspect-[2/3] animate-pulse rounded-2xl bg-[#e5e8ed] dark:bg-[#181d26]"></div>
       </div>
 
       <div v-else-if="recommendations.length === 0" class="cinflix-card p-12 text-center space-y-2">
@@ -161,21 +161,16 @@
           />
         </div>
 
-        <section v-for="(shelf, idx) in shelves" :key="shelf.title || idx" class="space-y-4 pt-4">
-          <h2 class="text-xl font-extrabold tracking-tight text-[#171a21] dark:text-[#f5f7fa]">
-            {{ shelf.title }}
-          </h2>
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
-            <MovieCard
-              v-for="item in shelf.movies"
-              :key="item.id"
-              :movie="item"
-              :dismissible="true"
-              @dismiss="handleNotInterested"
-              @feedback="handleFeedback"
-            />
-          </div>
-        </section>
+        <MovieShelf
+          v-for="(shelf, idx) in shelves"
+          :key="shelf.title || idx"
+          eyebrow="From your watch history"
+          :title="shelf.title"
+          :movies="shelf.movies"
+          :dismissible="true"
+          @dismiss="handleNotInterested"
+          @feedback="handleFeedback"
+        />
       </template>
     </template>
 
@@ -183,8 +178,8 @@
     <template v-else-if="activeTab === 'vibe'">
       <section class="cinflix-card p-5 space-y-4">
         <div>
-          <h2 class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">Vibe Finder</h2>
-          <p class="text-xs text-[#6e6559] dark:text-[#a39788]">
+          <h2 class="text-sm font-semibold text-[#171a21] dark:text-[#f5f7fa]">Vibe Finder</h2>
+          <p class="text-xs text-[#747c89] dark:text-[#aab2bf]">
             Describe the mood, plot, or setting you're craving in plain English.
           </p>
         </div>
@@ -215,7 +210,7 @@
             v-for="example in vibeExamples"
             :key="example"
             type="button"
-            class="px-2.5 py-1 rounded-full text-xs border border-[#d6cbb9] dark:border-[#3d352c] text-[#6e6559] dark:text-[#a39788] hover:border-[#c84b31] hover:text-[#c84b31] transition cursor-pointer"
+            class="px-2.5 py-1 rounded-full text-xs border border-[#dfe3ea] dark:border-[#303744] text-[#747c89] dark:text-[#aab2bf] hover:border-[#e50914] hover:text-[#e50914] transition cursor-pointer"
             @click="useVibeExample(example)"
           >
             "{{ example }}"
@@ -224,7 +219,7 @@
       </section>
 
       <div v-if="vibeLoading" class="py-16 flex justify-center">
-        <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
+        <div class="w-8 h-8 rounded-full border-2 border-[#e50914] border-t-transparent animate-spin" />
       </div>
       <div v-else-if="vibeResults.length" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
         <MovieCard v-for="movie in vibeResults" :key="movie.id" :movie="movie" />
@@ -235,8 +230,8 @@
     <template v-else-if="activeTab === 'blend'">
       <section class="cinflix-card p-5 space-y-4">
         <div>
-          <h2 class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">Movie Blender</h2>
-          <p class="text-xs text-[#6e6559] dark:text-[#a39788]">
+          <h2 class="text-sm font-semibold text-[#171a21] dark:text-[#f5f7fa]">Movie Blender</h2>
+          <p class="text-xs text-[#747c89] dark:text-[#aab2bf]">
             Pick 2 or more movies to discover films that sit right in between them.
           </p>
         </div>
@@ -256,7 +251,7 @@
             v-for="cand in blendSearchResults"
             :key="cand.id"
             type="button"
-            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#d6cbb9] dark:border-[#3d352c] bg-[#f2ece0] dark:bg-[#1c1814] hover:border-[#c84b31] transition cursor-pointer"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#dfe3ea] dark:border-[#303744] bg-[#f5f6f8] dark:bg-[#11151c] hover:border-[#e50914] transition cursor-pointer"
             @click="addBlendMovie(cand)"
           >
             + {{ cand.title }} ({{ cand.release_date ? cand.release_date.slice(0, 4) : '—' }})
@@ -267,7 +262,7 @@
           <span
             v-for="sel in blendSelected"
             :key="sel.id"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#c84b31] dark:bg-[#d95d39] text-[#fbf8f2]"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#e50914] text-white"
           >
             {{ sel.title }}
             <button type="button" class="hover:opacity-75 cursor-pointer" @click="removeBlendMovie(sel.id)">
@@ -287,14 +282,14 @@
 
         <div
           v-if="blendError"
-          class="rounded-lg border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3 py-2 text-xs text-[#a3331d] dark:text-[#f08c78]"
+          class="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300"
         >
           {{ blendError }}
         </div>
       </section>
 
       <div v-if="blendLoading" class="py-16 flex justify-center">
-        <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
+        <div class="w-8 h-8 rounded-full border-2 border-[#e50914] border-t-transparent animate-spin" />
       </div>
       <div v-else-if="blendResults.length" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
         <MovieCard v-for="movie in blendResults" :key="movie.id" :movie="movie" />
@@ -305,8 +300,8 @@
     <template v-else-if="activeTab === 'together'">
       <section class="cinflix-card p-5 space-y-4">
         <div>
-          <h2 class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">Watch Together</h2>
-          <p class="text-xs text-[#6e6559] dark:text-[#a39788]">
+          <h2 class="text-sm font-semibold text-[#171a21] dark:text-[#f5f7fa]">Watch Together</h2>
+          <p class="text-xs text-[#747c89] dark:text-[#aab2bf]">
             Enter another Cinflix user's username or email to blend both taste profiles and skip movies either of you already watched.
           </p>
         </div>
@@ -326,20 +321,20 @@
 
         <div
           v-if="togetherError"
-          class="rounded-lg border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3 py-2 text-xs text-[#a3331d] dark:text-[#f08c78]"
+          class="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300"
         >
           {{ togetherError }}
         </div>
         <div
           v-else-if="togetherPartner"
-          class="rounded-lg border border-[#b8d0bf] dark:border-[#344d3b] bg-[#ebf2ed] dark:bg-[#1f2b22] px-3.5 py-2 text-xs font-medium text-[#4d7c5b] dark:text-[#7db48d]"
+          class="rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/30 px-3.5 py-2 text-xs font-medium text-[#18794e] dark:text-[#4cc38a]"
         >
           Showing shared picks for you &amp; <strong>{{ togetherPartner.username }}</strong>.
         </div>
       </section>
 
       <div v-if="togetherLoading" class="py-16 flex justify-center">
-        <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
+        <div class="w-8 h-8 rounded-full border-2 border-[#e50914] border-t-transparent animate-spin" />
       </div>
       <div v-else-if="togetherResults.length" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
         <MovieCard v-for="movie in togetherResults" :key="movie.id" :movie="movie" />
@@ -354,12 +349,14 @@ import { useAuthStore } from '../../stores/auth'
 import { normalizeMovie, useMoviesStore } from '../../stores/movies'
 import GenrePicker from '../../components/GenrePicker.vue'
 import MovieCard from '../../components/MovieCard.vue'
+import MovieShelf from '../../components/MovieShelf.vue'
 
 export default {
   name: 'RecommendationsView',
   components: {
     GenrePicker,
     MovieCard,
+    MovieShelf,
   },
   data() {
     return {
@@ -377,7 +374,7 @@ export default {
       loading: false,
       error: '',
       selectedGenres: [],
-      mode: 'best',
+      mode: localStorage.getItem('cinflix_default_rec_mode') || 'best',
       freshness: 'balanced',
       mood: 'cozy',
       decade: '',

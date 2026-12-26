@@ -1,10 +1,10 @@
 <template>
   <div class="cinflix-container py-8 space-y-6">
     <div>
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#171a21] dark:text-[#f5f7fa]">
         Add Movie
       </h1>
-      <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
+      <p class="mt-1 text-sm text-[#747c89] dark:text-[#aab2bf]">
         Admin catalog management — new titles are indexed for search and recommendations.
       </p>
     </div>
@@ -13,19 +13,19 @@
       <form class="cinflix-card p-6 space-y-4" @submit.prevent="handleSubmit">
         <div
           v-if="error"
-          class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3.5 py-2.5 text-sm text-[#a3331d] dark:text-[#f08c78]"
+          class="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300"
         >
           {{ error }}
         </div>
         <div
           v-if="successMsg"
-          class="rounded-xl border border-[#b8d0bf] dark:border-[#344d3b] bg-[#ebf2ed] dark:bg-[#1f2b22] px-3.5 py-2.5 text-sm text-[#4d7c5b] dark:text-[#7db48d]"
+          class="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/30 px-3.5 py-2.5 text-sm text-[#18794e] dark:text-[#4cc38a]"
         >
           {{ successMsg }}
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="movie-title">
+          <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="movie-title">
             Title *
           </label>
           <input
@@ -40,14 +40,14 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="space-y-1.5">
-            <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="movie-release">
+            <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="movie-release">
               Release Date
             </label>
             <input id="movie-release" v-model="form.release_date" type="date" class="cinflix-input" />
           </div>
 
           <div class="space-y-1.5">
-            <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="movie-lang">
+            <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="movie-lang">
               Language
             </label>
             <input
@@ -61,7 +61,7 @@
           </div>
 
           <div class="space-y-1.5">
-            <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="movie-rating">
+            <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="movie-rating">
               Vote Average (0–10)
             </label>
             <input
@@ -78,7 +78,7 @@
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="movie-poster">
+          <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="movie-poster">
             Poster URL
           </label>
           <input
@@ -92,7 +92,7 @@
         </div>
 
         <div class="space-y-2">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]">Genres</label>
+          <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]">Genres</label>
           <GenrePicker v-if="genres.length" v-model="selectedGenres" :genres="genres" />
           <input
             v-model.trim="customGenres"
@@ -103,7 +103,7 @@
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="movie-overview">
+          <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="movie-overview">
             Overview
           </label>
           <textarea
@@ -124,8 +124,8 @@
       </form>
 
       <aside class="cinflix-card p-4 space-y-3">
-        <span class="text-xs font-semibold uppercase tracking-wider text-[#8c8274]">Poster Preview</span>
-        <div class="aspect-[2/3] rounded-xl overflow-hidden bg-[#ebe3d3] dark:bg-[#2c2620] border border-[#d6cbb9] dark:border-[#3d352c] flex items-center justify-center">
+        <span class="text-xs font-semibold uppercase tracking-wider text-[#7b8390] dark:text-[#9da6b4]">Poster Preview</span>
+        <div class="aspect-[2/3] rounded-xl overflow-hidden bg-[#f0f2f6] dark:bg-[#1b2029] border border-[#dfe3ea] dark:border-[#303744] flex items-center justify-center">
           <img
             v-if="form.poster_url && !previewError"
             :src="form.poster_url"
@@ -133,15 +133,15 @@
             class="w-full h-full object-cover"
             @error="previewError = true"
           />
-          <span v-else class="text-xs text-[#8c8274] text-center px-4">
+          <span v-else class="text-xs text-[#7b8390] dark:text-[#9da6b4] text-center px-4">
             {{ previewError ? 'Failed to load image' : 'No poster URL entered' }}
           </span>
         </div>
         <div>
-          <div class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2] truncate">
+          <div class="text-sm font-semibold text-[#171a21] dark:text-[#f5f7fa] truncate">
             {{ form.title || 'Movie Title' }}
           </div>
-          <div class="text-xs text-[#6e6559] dark:text-[#a39788]">
+          <div class="text-xs text-[#747c89] dark:text-[#aab2bf]">
             {{ form.release_date ? form.release_date.slice(0, 4) : 'Year' }}
             <span v-if="form.vote_average">&middot; &#9733; {{ form.vote_average }}</span>
           </div>

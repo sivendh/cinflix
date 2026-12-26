@@ -2,10 +2,10 @@
   <div class="cinflix-container py-8 space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#171a21] dark:text-[#f5f7fa]">
           Movie Discussions
         </h1>
-        <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
+        <p class="mt-1 text-sm text-[#747c89] dark:text-[#aab2bf]">
           Theories, spoiler-tagged breakdowns, and community threads across the catalog.
         </p>
       </div>
@@ -21,22 +21,22 @@
 
     <!-- New Thread Form -->
     <form v-if="isAuthenticated && showNewForm" class="cinflix-card p-5 space-y-4" @submit.prevent="handleCreate">
-      <h2 class="text-sm font-bold text-[#1f1c18] dark:text-[#f3ede2]">Start a New Thread</h2>
+      <h2 class="text-sm font-bold text-[#171a21] dark:text-[#f5f7fa]">Start a New Thread</h2>
       <div
         v-if="createError"
-        class="rounded-lg border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3 py-2 text-xs text-[#a3331d] dark:text-[#f08c78]"
+        class="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300"
       >
         {{ createError }}
       </div>
 
       <!-- Movie Picker -->
       <div class="space-y-2">
-        <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]">Select Movie *</label>
-        <div v-if="selectedMovie" class="flex items-center justify-between gap-2 rounded-lg border border-[#dfd5c5] dark:border-[#383129] bg-[#f2ece0] dark:bg-[#1c1814] px-3 py-2 text-xs">
-          <span class="font-semibold text-[#1f1c18] dark:text-[#f3ede2]">
+        <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]">Select Movie *</label>
+        <div v-if="selectedMovie" class="flex items-center justify-between gap-2 rounded-lg border border-[#e4e7ed] dark:border-[#252b36] bg-[#f5f6f8] dark:bg-[#11151c] px-3 py-2 text-xs">
+          <span class="font-semibold text-[#171a21] dark:text-[#f5f7fa]">
             {{ selectedMovie.title }} ({{ selectedMovie.release_date ? selectedMovie.release_date.slice(0, 4) : '—' }})
           </span>
-          <button type="button" class="text-[#a3331d] dark:text-[#f08c78] hover:underline cursor-pointer" @click="selectedMovie = null">
+          <button type="button" class="text-red-700 dark:text-red-300 hover:underline cursor-pointer" @click="selectedMovie = null">
             Change
           </button>
         </div>
@@ -58,7 +58,7 @@
               v-for="m in movieResults"
               :key="m.id"
               type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#d6cbb9] dark:border-[#3d352c] bg-[#f2ece0] dark:bg-[#1c1814] hover:border-[#c84b31] transition cursor-pointer"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#dfe3ea] dark:border-[#303744] bg-[#f5f6f8] dark:bg-[#11151c] hover:border-[#e50914] transition cursor-pointer"
               @click="pickMovie(m)"
             >
               {{ m.title }} ({{ m.release_date ? m.release_date.slice(0, 4) : '—' }})
@@ -68,7 +68,7 @@
       </div>
 
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]">Topic Title *</label>
+        <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]">Topic Title *</label>
         <input
           v-model.trim="form.title"
           type="text"
@@ -79,7 +79,7 @@
       </div>
 
       <div class="space-y-1.5">
-        <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]">Thoughts *</label>
+        <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]">Thoughts *</label>
         <textarea
           v-model.trim="form.body"
           rows="3"
@@ -90,8 +90,8 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4] cursor-pointer">
-          <input v-model="form.has_spoilers" type="checkbox" class="accent-[#c84b31]" />
+        <label class="inline-flex items-center gap-2 text-xs font-medium text-[#4e5663] dark:text-[#c5cad3] cursor-pointer">
+          <input v-model="form.has_spoilers" type="checkbox" class="accent-[#e50914]" />
           <span>Contains Spoilers</span>
         </label>
         <button type="submit" class="btn-primary !py-2 !px-4 text-xs" :disabled="creating">
@@ -118,12 +118,12 @@
     </section>
 
     <div v-if="loading" class="py-16 flex justify-center">
-      <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
+      <div class="w-8 h-8 rounded-full border-2 border-[#e50914] border-t-transparent animate-spin" />
     </div>
 
     <div v-else-if="threads.length === 0" class="cinflix-card p-10 text-center space-y-2">
-      <h3 class="text-base font-semibold text-[#1f1c18] dark:text-[#f3ede2]">No discussions yet</h3>
-      <p class="text-xs text-[#6e6559] dark:text-[#a39788]">
+      <h3 class="text-base font-semibold text-[#171a21] dark:text-[#f5f7fa]">No discussions yet</h3>
+      <p class="text-xs text-[#747c89] dark:text-[#aab2bf]">
         Be the first to start a conversation about your favorite film!
       </p>
     </div>

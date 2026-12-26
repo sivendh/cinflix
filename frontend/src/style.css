@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -21,7 +21,7 @@
   }
 
   ::selection {
-    @apply bg-[#e9c9a9] text-[#181818];
+    @apply bg-[#e50914]/20 text-[#16181d] dark:text-white;
   }
 }
 
@@ -35,7 +35,7 @@
   }
 
   .cinflix-input {
-    @apply w-full rounded-xl border border-[#dfe3ea] dark:border-[#303744] bg-white dark:bg-[#11151c] px-4 py-3 text-sm text-[#16181d] dark:text-[#f5f7fa] placeholder:text-[#8d95a3] focus:outline-none focus:ring-2 focus:ring-[#e50914]/20 focus:border-[#e50914] transition;
+    @apply w-full rounded-xl border border-[#dfe3ea] dark:border-[#303744] bg-white dark:bg-[#11151c] px-4 py-2.5 text-sm text-[#16181d] dark:text-[#f5f7fa] placeholder:text-[#8d95a3] focus:outline-none focus:ring-2 focus:ring-[#e50914]/20 focus:border-[#e50914] transition;
   }
 
   .cinflix-select {
@@ -43,20 +43,20 @@
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#e50914] hover:bg-[#f51c26] active:scale-[0.98] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#e50914] hover:bg-[#f51c26] active:scale-[0.98] px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#dfe3ea] dark:border-[#353c49] bg-white dark:bg-[#1b2029] hover:bg-[#f0f2f6] dark:hover:bg-[#272d38] px-5 py-3 text-sm font-semibold text-[#292d35] dark:text-[#e3e7ed] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#dfe3ea] dark:border-[#353c49] bg-white dark:bg-[#1b2029] hover:bg-[#f0f2f6] dark:hover:bg-[#272d38] px-4 py-2.5 text-sm font-semibold text-[#292d35] dark:text-[#e3e7ed] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#debbae] dark:border-[#60372b] bg-[#fff6f1] dark:bg-[#2b1c17] hover:bg-[#f8e8df] dark:hover:bg-[#38231c] px-5 py-2.5 text-sm font-medium text-[#9b4a32] dark:text-[#e38d70] disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 px-4 py-2.5 text-sm font-semibold text-red-700 dark:text-red-300 disabled:opacity-50 disabled:pointer-events-none transition cursor-pointer;
   }
 
   .editorial-title {
     font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    letter-spacing: -0.045em;
+    letter-spacing: -0.04em;
     font-weight: 800;
   }
 
@@ -70,5 +70,22 @@
 
   .streaming-link-active {
     @apply bg-black/5 text-[#171a21] dark:bg-white/10 dark:text-white;
+  }
+
+  .alert-error {
+    @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200;
+  }
+
+  .alert-success {
+    @apply rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }

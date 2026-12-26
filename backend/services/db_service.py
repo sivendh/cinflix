@@ -18,7 +18,8 @@ def seed_movies_from_csv(csv_path: str) -> int:
     if not os.path.exists(csv_path):
         return 0
 
-    df = pd.read_csv(csv_path, lineterminator="\n")
+    df = pd.read_csv(csv_path, encoding="utf-8-sig")
+    df.columns = df.columns.astype(str).str.strip()
     df = df.dropna(subset=["Title", "Genre", "Poster_Url"]).copy()
 
     for col in ("Title", "Genre", "Poster_Url"):

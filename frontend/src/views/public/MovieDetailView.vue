@@ -1,193 +1,213 @@
 <template>
-  <div class="cinflix-container py-8 space-y-10">
-    <div>
-      <button type="button" class="btn-secondary !py-1.5 !px-3 text-xs" @click="$router.back()">
-        &larr; Back
-      </button>
+  <div class="pb-16">
+    <div v-if="loading" class="cinflix-container py-24 flex justify-center">
+      <div class="h-8 w-8 animate-spin rounded-full border-2 border-[#e50914] border-t-transparent" />
     </div>
 
-    <div v-if="loading" class="py-20 flex justify-center">
-      <div class="w-8 h-8 rounded-full border-2 border-[#c84b31] border-t-transparent animate-spin" />
-    </div>
-
-    <div
-      v-else-if="error"
-      class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-4 py-3 text-sm text-[#a3331d] dark:text-[#f08c78]"
-    >
-      {{ error }}
+    <div v-else-if="error" class="cinflix-container py-12">
+      <div class="alert-error">{{ error }}</div>
     </div>
 
     <template v-else-if="currentMovie">
-      <div v-if="recommendationActivityError" class="rounded-lg border border-[#e2b4ab] bg-[#faece9] px-4 py-3 text-xs text-[#a3331d]">
-        {{ recommendationActivityError }}
-      </div>
-      <section class="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-8 items-start">
-        <!-- Poster -->
-        <div class="rounded-2xl overflow-hidden border border-[#dfd5c5] dark:border-[#383129] bg-[#ebe3d3] dark:bg-[#1a1713] shadow-lg">
-          <img
-            v-if="currentMovie.poster_url && !imgError"
-            :src="currentMovie.poster_url"
-            :alt="currentMovie.title"
-            class="w-full aspect-[2/3] object-cover"
-            @error="imgError = true"
-          />
-          <div v-else class="aspect-[2/3] flex items-center justify-center p-6 text-center text-sm text-[#8c8274]">
-            {{ currentMovie.title }}
+      <!-- Full-bleed Cinematic Hero -->
+      <section class="relative overflow-hidden bg-[#090b10]">
+        <img
+          v-if="currentMovie.poster_url && !imgError"
+          :src="currentMovie.poster_url"
+          :alt="currentMovie.title"
+          class="absolute inset-0 h-full w-full scale-105 object-cover object-[center_25%] opacity-35 blur-md"
+        />
+        <div class="absolute inset-0 bg-gradient-to-r from-[#090b10] via-[#090b10]/85 to-[#090b10]/40" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#090b10] via-transparent to-[#090b10]/40" />
+
+        <div class="cinflix-container relative py-10 sm:py-14 space-y-6">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 cursor-pointer"
+            @click="$router.back()"
+          >
+            &larr; Back
+          </button>
+
+          <div class="grid grid-cols-1 gap-8 md:grid-cols-[240px_1fr] lg:grid-cols-[270px_1fr] items-end">
+            <div class="overflow-hidden rounded-2xl border border-white/15 bg-[#141820] shadow-2xl shadow-black/50 max-w-[240px] md:max-w-none">
+              <img
+                v-if="currentMovie.poster_url && !imgError"
+                :src="currentMovie.poster_url"
+                :alt="currentMovie.title"
+                class="w-full aspect-[2/3] object-cover"
+                @error="imgError = true"
+              />
+              <div v-else class="aspect-[2/3] flex items-center justify-center p-6 text-center text-sm text-white/60">
+                {{ currentMovie.title }}
+              </div>
+            </div>
+
+            <div class="space-y-5 pb-1">
+              <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-white/75">
+                  <span v-if="currentMovie.release_date" class="font-mono">{{ currentMovie.release_date.slice(0, 4) }}</span>
+                  <span v-if="currentMovie.original_language" class="rounded bg-white/10 px-2 py-0.5 uppercase tracking-wide text-white/90">
+                    {{ currentMovie.original_language }}
+                  </span>
+                  <span
+                    v-if="formattedRating"
+                    class="inline-flex items-center gap-1 rounded bg-[#090b10]/70 px-2.5 py-0.5 font-mono font-bold text-[#ffd166] border border-white/10"
+                  >
+                    &#9733; {{ formattedRating }} / 10
+                  </span>
+                </div>
+                <h1 class="text-3xl font-black tracking-[-0.045em] text-white sm:text-5xl">
+                  {{ currentMovie.title }}
+                </h1>
+              </div>
+
+              <div v-if="currentMovie.genres && currentMovie.genres.length" class="flex flex-wrap gap-2">
+                <span
+                  v-for="g in currentMovie.genres"
+                  :key="g"
+                  class="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur"
+                >
+                  {{ g }}
+                </span>
+              </div>
+
+              <p class="max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
+                {{ currentMovie.overview || 'No overview available for this title.' }}
+              </p>
+
+              <!-- Action Buttons -->
+              <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  v-if="isAuthenticated"
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition cursor-pointer"
+                  :class="inWatchlist ? 'bg-[#e50914] text-white hover:bg-[#f51c26]' : 'bg-white text-[#090b10] hover:bg-white/85'"
+                  :disabled="actionBusy"
+                  @click="handleWatchlist"
+                >
+                  {{ inWatchlist ? '✓ In My List' : '+ Add to My List' }}
+                </button>
+
+                <button
+                  v-if="isAuthenticated"
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold backdrop-blur transition cursor-pointer"
+                  :class="watched ? 'bg-[#18794e] text-white hover:bg-[#1e8f5d]' : 'bg-white/15 text-white hover:bg-white/25'"
+                  :disabled="actionBusy"
+                  @click="handleWatched"
+                >
+                  {{ watched ? '✓ Watched' : 'Mark as Watched' }}
+                </button>
+
+                <div v-if="isAuthenticated && lists.length" class="flex items-center gap-2">
+                  <select
+                    v-model="selectedListId"
+                    class="rounded-xl border border-white/20 bg-black/50 px-3 py-2.5 text-xs font-semibold text-white backdrop-blur focus:outline-none focus:border-[#e50914]"
+                    :disabled="listBusy"
+                  >
+                    <option value="" class="bg-[#141820]">Add to collection…</option>
+                    <option v-for="l in lists" :key="l.id" :value="l.id" class="bg-[#141820]">{{ l.name }}</option>
+                  </select>
+                  <button
+                    type="button"
+                    class="rounded-xl bg-white/15 px-3 py-2.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/25 disabled:opacity-40 cursor-pointer"
+                    :disabled="!selectedListId || listBusy"
+                    @click="handleAddToList"
+                  >
+                    Add
+                  </button>
+                </div>
+
+                <button
+                  v-if="isAdmin"
+                  type="button"
+                  class="rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 cursor-pointer"
+                  @click="toggleEditForm"
+                >
+                  {{ showEditForm ? 'Close Edit' : 'Edit Movie' }}
+                </button>
+
+                <button
+                  v-if="isAdmin"
+                  type="button"
+                  class="rounded-xl border border-red-400/40 bg-red-500/20 px-3.5 py-2.5 text-xs font-semibold text-red-100 backdrop-blur transition hover:bg-red-500/35 cursor-pointer"
+                  :disabled="actionBusy"
+                  @click="handleDelete"
+                >
+                  Delete
+                </button>
+              </div>
+
+              <p v-if="listFeedback" class="text-xs font-semibold text-emerald-300">
+                {{ listFeedback }}
+              </p>
+            </div>
           </div>
         </div>
+      </section>
 
-        <!-- Details -->
-        <div class="space-y-5">
-          <div class="space-y-2">
-            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
-              {{ currentMovie.title }}
-            </h1>
-            <div class="flex flex-wrap items-center gap-2.5 text-sm text-[#6e6559] dark:text-[#a39788]">
-              <span v-if="currentMovie.release_date">{{ currentMovie.release_date.slice(0, 4) }}</span>
-              <span v-if="currentMovie.original_language" class="uppercase px-2 py-0.5 rounded-md bg-[#ebe3d3] dark:bg-[#2c2620] text-xs font-medium">
-                {{ currentMovie.original_language }}
-              </span>
-              <span
-                v-if="formattedRating"
-                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#f5ead4] dark:bg-[#332919] text-[#b45309] dark:text-[#f2b84b] font-semibold text-xs"
-              >
-                &#9733; {{ formattedRating }} / 10
-              </span>
+      <main class="cinflix-container space-y-12 pt-10">
+        <div v-if="recommendationActivityError" class="alert-error text-xs">
+          {{ recommendationActivityError }}
+        </div>
+
+        <!-- Admin Edit Form -->
+        <form v-if="isAdmin && showEditForm" class="cinflix-card p-6 space-y-4" @submit.prevent="handleSaveEdit">
+          <h3 class="text-base font-extrabold text-[#171a21] dark:text-[#f5f7fa]">Edit Movie Metadata</h3>
+          <div v-if="editError" class="alert-error text-xs">{{ editError }}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label class="text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3]">Title</label>
+              <input v-model.trim="editForm.title" type="text" class="cinflix-input" required />
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3]">Release Date</label>
+              <input v-model="editForm.release_date" type="date" class="cinflix-input" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3]">Language</label>
+              <input v-model.trim="editForm.original_language" type="text" class="cinflix-input" />
+            </div>
+            <div class="space-y-1.5">
+              <label class="text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3]">Vote Average</label>
+              <input v-model.number="editForm.vote_average" type="number" step="0.1" min="0" max="10" class="cinflix-input" />
             </div>
           </div>
-
-          <div v-if="currentMovie.genres && currentMovie.genres.length" class="flex flex-wrap gap-2">
-            <span
-              v-for="g in currentMovie.genres"
-              :key="g"
-              class="px-3 py-1 rounded-full text-xs font-medium bg-[#f3e6e2] dark:bg-[#33221d] text-[#a3331d] dark:text-[#e88c72] border border-[#e3c7bf] dark:border-[#4d2f27]"
-            >
-              {{ g }}
-            </span>
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3]">Poster URL</label>
+            <input v-model.trim="editForm.poster_url" type="url" class="cinflix-input" />
           </div>
-
-          <p class="text-sm sm:text-base leading-relaxed text-[#4f463b] dark:text-[#cfc4b4] max-w-2xl">
-            {{ currentMovie.overview || 'No overview available for this title.' }}
-          </p>
-
-          <!-- Action Buttons -->
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button
-              v-if="isAuthenticated"
-              type="button"
-              :class="inWatchlist ? 'btn-primary' : 'btn-secondary'"
-              :disabled="actionBusy"
-              @click="handleWatchlist"
-            >
-              {{ inWatchlist ? '✓ In Watchlist' : '+ Add to Watchlist' }}
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3]">Genres (comma-separated)</label>
+            <input v-model.trim="editForm.genresText" type="text" class="cinflix-input" />
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3]">Overview</label>
+            <textarea v-model.trim="editForm.overview" rows="3" class="cinflix-input" />
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="btn-primary !py-2 !px-4 text-xs" :disabled="editBusy">
+              {{ editBusy ? 'Saving...' : 'Save Changes' }}
             </button>
-
-            <button
-              v-if="isAuthenticated"
-              type="button"
-              :class="watched ? 'btn-primary !bg-[#4d7c5b] hover:!bg-[#40684c]' : 'btn-secondary'"
-              :disabled="actionBusy"
-              @click="handleWatched"
-            >
-              {{ watched ? '✓ Watched' : 'Mark as Watched' }}
-            </button>
-
-            <div v-if="isAuthenticated && lists.length" class="flex items-center gap-2">
-              <select v-model="selectedListId" class="cinflix-select" :disabled="listBusy">
-                <option value="">Add to list...</option>
-                <option v-for="l in lists" :key="l.id" :value="l.id">{{ l.name }}</option>
-              </select>
-              <button
-                type="button"
-                class="btn-secondary !py-2 !px-3 text-xs"
-                :disabled="!selectedListId || listBusy"
-                @click="handleAddToList"
-              >
-                Add
-              </button>
-            </div>
-
-            <button
-              v-if="isAdmin"
-              type="button"
-              class="btn-secondary !py-2 !px-3 text-xs"
-              @click="toggleEditForm"
-            >
-              {{ showEditForm ? 'Close Edit' : 'Edit Movie' }}
-            </button>
-
-            <button
-              v-if="isAdmin"
-              type="button"
-              class="btn-danger !py-2 !px-3 text-xs"
-              :disabled="actionBusy"
-              @click="handleDelete"
-            >
-              Delete
+            <button type="button" class="btn-secondary !py-2 !px-4 text-xs" @click="showEditForm = false">
+              Cancel
             </button>
           </div>
+        </form>
 
-          <p v-if="listFeedback" class="text-xs font-medium text-[#4d7c5b] dark:text-[#7db48d]">
-            {{ listFeedback }}
-          </p>
-
-          <!-- Admin Edit Form -->
-          <form v-if="isAdmin && showEditForm" class="cinflix-card p-5 space-y-4" @submit.prevent="handleSaveEdit">
-            <h3 class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">Edit Movie Metadata</h3>
-            <div
-              v-if="editError"
-              class="rounded-xl border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3 py-2 text-xs text-[#a3331d] dark:text-[#f08c78]"
-            >
-              {{ editError }}
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Title</label>
-                <input v-model.trim="editForm.title" type="text" class="cinflix-input" required />
-              </div>
-              <div class="space-y-1">
-                <label class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Release Date</label>
-                <input v-model="editForm.release_date" type="date" class="cinflix-input" />
-              </div>
-              <div class="space-y-1">
-                <label class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Language</label>
-                <input v-model.trim="editForm.original_language" type="text" class="cinflix-input" />
-              </div>
-              <div class="space-y-1">
-                <label class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Vote Average</label>
-                <input v-model.number="editForm.vote_average" type="number" step="0.1" min="0" max="10" class="cinflix-input" />
-              </div>
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Poster URL</label>
-              <input v-model.trim="editForm.poster_url" type="url" class="cinflix-input" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Genres (comma-separated)</label>
-              <input v-model.trim="editForm.genresText" type="text" class="cinflix-input" />
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs font-medium text-[#6e6559] dark:text-[#a39788]">Overview</label>
-              <textarea v-model.trim="editForm.overview" rows="3" class="cinflix-input" />
-            </div>
-            <div class="flex gap-2">
-              <button type="submit" class="btn-primary !py-2 !px-4 text-xs" :disabled="editBusy">
-                {{ editBusy ? 'Saving...' : 'Save Changes' }}
-              </button>
-              <button type="button" class="btn-secondary !py-2 !px-4 text-xs" @click="showEditForm = false">
-                Cancel
-              </button>
-            </div>
-          </form>
-
-          <!-- Rating + Review Box -->
-          <div v-if="isAuthenticated" class="cinflix-card p-5 space-y-4">
+        <!-- Rating + Review Box -->
+        <section class="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.4fr] items-start">
+          <div v-if="isAuthenticated" class="cinflix-card p-6 space-y-4">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">Your Rating &amp; Review</span>
-              <span v-if="draftRating" class="text-xs font-semibold text-[#b45309] dark:text-[#f2b84b]">
+              <div>
+                <p class="eyebrow">Your take</p>
+                <h2 class="mt-1 text-lg font-extrabold text-[#171a21] dark:text-[#f5f7fa]">Rate &amp; Review</h2>
+              </div>
+              <span v-if="draftRating" class="rounded-md bg-[#090b10] px-2.5 py-1 font-mono text-xs font-bold text-[#ffd166] dark:bg-white/10">
                 &#9733; {{ draftRating }} / 10
               </span>
-              <span v-else class="text-xs text-[#8c8274]">Not rated yet</span>
+              <span v-else class="text-xs text-[#7b8390]">Not rated yet</span>
             </div>
 
             <div class="flex flex-wrap gap-1.5">
@@ -195,11 +215,11 @@
                 v-for="score in 10"
                 :key="score"
                 type="button"
-                class="w-9 h-9 rounded-xl text-xs font-semibold border transition cursor-pointer"
+                class="h-9 w-9 rounded-xl border font-mono text-xs font-bold transition cursor-pointer"
                 :class="
                   draftRating === score
-                    ? 'bg-[#c84b31] dark:bg-[#d95d39] border-[#c84b31] dark:border-[#d95d39] text-[#fbf8f2] shadow-sm'
-                    : 'bg-[#f2ece0] dark:bg-[#26211c] border-[#d6cbb9] dark:border-[#3d352c] text-[#3d352c] dark:text-[#d6cbb9] hover:border-[#c84b31]'
+                    ? 'border-[#e50914] bg-[#e50914] text-white'
+                    : 'border-[#dfe3ea] bg-[#f5f6f8] text-[#292d35] hover:border-[#e50914] dark:border-[#303744] dark:bg-[#11151c] dark:text-[#e3e7ed]'
                 "
                 :disabled="ratingBusy"
                 @click="selectRating(score)"
@@ -213,130 +233,137 @@
                 v-model.trim="draftReview"
                 rows="3"
                 class="cinflix-input"
-                placeholder="Write a short review (optional)..."
+                placeholder="Write a short review (optional)…"
               />
               <button
                 type="button"
-                class="btn-primary !py-2 !px-4 text-xs"
+                class="btn-primary w-full sm:w-auto !py-2 !px-4 text-xs"
                 :disabled="ratingBusy || (!draftRating && !draftReview)"
                 @click="handleSubmitReview"
               >
-                {{ ratingBusy ? 'Saving...' : 'Save Rating & Review' }}
+                {{ ratingBusy ? 'Saving…' : 'Save Rating & Review' }}
               </button>
             </div>
 
-            <p v-if="ratingFeedback" class="text-xs font-medium text-[#4d7c5b] dark:text-[#7db48d]">
+            <p v-if="ratingFeedback" class="text-xs font-semibold text-[#18794e] dark:text-[#4cc38a]">
               {{ ratingFeedback }}
             </p>
           </div>
-          <div v-else class="cinflix-card p-4 text-sm text-[#6e6559] dark:text-[#a39788]">
-            <router-link to="/login" class="font-semibold text-[#c84b31] dark:text-[#e87a58] hover:underline">
-              Sign in
-            </router-link>
-            to add to your watchlist, mark as watched, or rate and review this movie.
-          </div>
-        </div>
-      </section>
-
-      <!-- Community Reviews -->
-      <section class="space-y-4">
-        <h2 class="text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Community Reviews</h2>
-        <div v-if="reviews.length === 0" class="cinflix-card p-6 text-sm text-[#6e6559] dark:text-[#a39788]">
-          No community reviews yet. Be the first to share your thoughts!
-        </div>
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <article v-for="(rev, idx) in reviews" :key="rev.id || idx" class="cinflix-card p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">
-                {{ rev.username || rev.author || 'Member' }}
-              </span>
-              <span v-if="rev.rating" class="text-xs font-semibold text-[#b45309] dark:text-[#f2b84b]">
-                &#9733; {{ rev.rating }}/10
-              </span>
-            </div>
-            <p v-if="rev.review || rev.comment" class="text-sm text-[#4f463b] dark:text-[#cfc4b4] leading-relaxed">
-              {{ rev.review || rev.comment }}
+          <div v-else class="cinflix-card p-6 text-sm text-[#747c89] dark:text-[#aab2bf]">
+            <p class="eyebrow">Join the conversation</p>
+            <p class="mt-2">
+              <router-link to="/login" class="font-bold text-[#e50914] hover:underline">Sign in</router-link>
+              to add this title to your list, mark it watched, or leave a rating and review.
             </p>
-            <span v-if="rev.updated_at || rev.created_at" class="block text-xs text-[#8c8274]">
-              {{ formatDate(rev.updated_at || rev.created_at) }}
-            </span>
-          </article>
-        </div>
-      </section>
+          </div>
 
-      <!-- Movie Discussions -->
-      <section class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">
-            Discussions ({{ discussions.length }})
-          </h2>
-          <button
-            v-if="isAuthenticated"
-            type="button"
-            class="btn-secondary !py-1.5 !px-3.5 text-xs"
-            @click="showDiscussionForm = !showDiscussionForm"
-          >
-            {{ showDiscussionForm ? 'Close' : '+ Start Thread' }}
-          </button>
-        </div>
+          <!-- Community Reviews -->
+          <div class="space-y-4">
+            <div>
+              <p class="eyebrow">Members</p>
+              <h2 class="mt-1 text-lg font-extrabold text-[#171a21] dark:text-[#f5f7fa]">
+                Community Reviews ({{ reviews.length }})
+              </h2>
+            </div>
+            <div v-if="reviews.length === 0" class="cinflix-card p-6 text-sm text-[#747c89] dark:text-[#aab2bf]">
+              No community reviews yet. Be the first to share your thoughts!
+            </div>
+            <div v-else class="grid grid-cols-1 gap-3">
+              <article v-for="(rev, idx) in reviews" :key="rev.id || idx" class="cinflix-card p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-[#171a21] dark:text-[#f5f7fa]">
+                    {{ rev.username || rev.author || 'Member' }}
+                  </span>
+                  <span v-if="rev.rating" class="font-mono text-xs font-bold text-amber-600 dark:text-[#ffd166]">
+                    &#9733; {{ rev.rating }}/10
+                  </span>
+                </div>
+                <p v-if="rev.review || rev.comment" class="text-sm leading-relaxed text-[#4e5663] dark:text-[#c5cad3]">
+                  {{ rev.review || rev.comment }}
+                </p>
+                <span v-if="rev.updated_at || rev.created_at" class="block font-mono text-[11px] text-[#7b8390]">
+                  {{ formatDate(rev.updated_at || rev.created_at) }}
+                </span>
+              </article>
+            </div>
+          </div>
+        </section>
 
-        <form v-if="isAuthenticated && showDiscussionForm" class="cinflix-card p-5 space-y-3" @submit.prevent="handleCreateThread">
-          <input
-            v-model.trim="threadForm.title"
-            type="text"
-            class="cinflix-input"
-            placeholder="Topic title (e.g. Ending explained?)"
-            required
-          />
-          <textarea
-            v-model.trim="threadForm.body"
-            rows="3"
-            class="cinflix-input"
-            placeholder="Share your thoughts or questions..."
-            required
-          />
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <label class="inline-flex items-center gap-2 text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4] cursor-pointer">
-              <input v-model="threadForm.has_spoilers" type="checkbox" class="accent-[#c84b31]" />
-              <span>Contains Spoilers</span>
-            </label>
-            <button type="submit" class="btn-primary !py-1.5 !px-4 text-xs" :disabled="threadBusy">
-              {{ threadBusy ? 'Posting...' : 'Post Thread' }}
+        <!-- Movie Discussions -->
+        <section class="space-y-4">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p class="eyebrow">Forum</p>
+              <h2 class="mt-1 text-xl font-extrabold text-[#171a21] dark:text-[#f5f7fa]">
+                Discussions ({{ discussions.length }})
+              </h2>
+            </div>
+            <button
+              v-if="isAuthenticated"
+              type="button"
+              class="btn-secondary !py-2 !px-3.5 text-xs"
+              @click="showDiscussionForm = !showDiscussionForm"
+            >
+              {{ showDiscussionForm ? 'Close' : '+ Start Thread' }}
             </button>
           </div>
-        </form>
 
-        <div v-if="discussions.length === 0" class="cinflix-card p-6 text-sm text-[#6e6559] dark:text-[#a39788]">
-          No discussion threads for this movie yet.
-        </div>
-        <div v-else class="space-y-3">
-          <DiscussionThreadCard
-            v-for="t in discussions"
-            :key="t.id"
-            :thread="t"
-            @updated="handleThreadUpdated"
-            @deleted="handleThreadDeleted"
-          />
-        </div>
-      </section>
+          <form v-if="isAuthenticated && showDiscussionForm" class="cinflix-card p-5 space-y-3" @submit.prevent="handleCreateThread">
+            <input
+              v-model.trim="threadForm.title"
+              type="text"
+              class="cinflix-input"
+              placeholder="Topic title (e.g. Ending explained?)"
+              required
+            />
+            <textarea
+              v-model.trim="threadForm.body"
+              rows="3"
+              class="cinflix-input"
+              placeholder="Share your thoughts or questions..."
+              required
+            />
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#4e5663] dark:text-[#c5cad3] cursor-pointer">
+                <input v-model="threadForm.has_spoilers" type="checkbox" class="accent-[#e50914]" />
+                <span>Contains Spoilers</span>
+              </label>
+              <button type="submit" class="btn-primary !py-2 !px-4 text-xs" :disabled="threadBusy">
+                {{ threadBusy ? 'Posting...' : 'Post Thread' }}
+              </button>
+            </div>
+          </form>
 
-      <!-- Similar Movies -->
-      <section v-if="similarMovies.length" class="space-y-4">
-        <h2 class="text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Similar Movies</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
-          <MovieCard v-for="sim in similarMovies" :key="sim.id" :movie="sim" />
-        </div>
-      </section>
+          <div v-if="discussions.length === 0" class="cinflix-card p-6 text-sm text-[#747c89] dark:text-[#aab2bf]">
+            No discussion threads for this movie yet.
+          </div>
+          <div v-else class="space-y-3">
+            <DiscussionThreadCard
+              v-for="t in discussions"
+              :key="t.id"
+              :thread="t"
+              @updated="handleThreadUpdated"
+              @deleted="handleThreadDeleted"
+            />
+          </div>
+        </section>
 
-      <section v-if="nextInSeries.length" class="space-y-4">
-        <div>
-          <h2 class="text-xl font-bold text-[#1f1c18] dark:text-[#f3ede2]">Possible next in the series</h2>
-          <p class="mt-1 text-xs text-[#77746c] dark:text-[#aaa79e]">Estimated from title patterns in this catalogue.</p>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
-          <MovieCard v-for="item in nextInSeries" :key="item.id" :movie="item" />
-        </div>
-      </section>
+        <!-- Similar Movies Carousel -->
+        <MovieShelf
+          v-if="similarMovies.length"
+          eyebrow="More to explore"
+          title="Similar Movies"
+          :movies="similarMovies"
+        />
+
+        <!-- Possible Next in Series Carousel -->
+        <MovieShelf
+          v-if="nextInSeries.length"
+          eyebrow="Estimated from title patterns"
+          title="Possible next in the series"
+          :movies="nextInSeries"
+        />
+      </main>
     </template>
   </div>
 </template>
@@ -346,13 +373,13 @@ import { api } from '../../api'
 import { useAuthStore } from '../../stores/auth'
 import { normalizeMovie, useMoviesStore } from '../../stores/movies'
 import DiscussionThreadCard from '../../components/DiscussionThreadCard.vue'
-import MovieCard from '../../components/MovieCard.vue'
+import MovieShelf from '../../components/MovieShelf.vue'
 
 export default {
   name: 'MovieDetailView',
   components: {
     DiscussionThreadCard,
-    MovieCard,
+    MovieShelf,
   },
   data() {
     return {

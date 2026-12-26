@@ -2,10 +2,10 @@
   <div class="cinflix-container py-8 space-y-6 max-w-2xl">
     <div class="flex items-center justify-between gap-4">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1f1c18] dark:text-[#f3ede2]">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#171a21] dark:text-[#f5f7fa]">
           Edit Profile
         </h1>
-        <p class="mt-1 text-sm text-[#6e6559] dark:text-[#a39788]">
+        <p class="mt-1 text-sm text-[#747c89] dark:text-[#aab2bf]">
           Update your account details, password, and favorite genres.
         </p>
       </div>
@@ -17,20 +17,20 @@
     <form class="cinflix-card p-6 space-y-5" @submit.prevent="handleSubmit">
       <div
         v-if="errorMsg"
-        class="rounded-lg border border-[#e2b4ab] dark:border-[#6e3028] bg-[#faece9] dark:bg-[#331c18] px-3.5 py-2.5 text-sm text-[#a3331d] dark:text-[#f08c78]"
+        class="rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300"
       >
         {{ errorMsg }}
       </div>
       <div
         v-if="successMsg"
-        class="rounded-lg border border-[#b8d0bf] dark:border-[#344d3b] bg-[#ebf2ed] dark:bg-[#1f2b22] px-3.5 py-2.5 text-sm text-[#4d7c5b] dark:text-[#7db48d]"
+        class="rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/30 px-3.5 py-2.5 text-sm text-[#18794e] dark:text-[#4cc38a]"
       >
         {{ successMsg }}
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="edit-username">
+          <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="edit-username">
             Username
           </label>
           <input
@@ -43,7 +43,7 @@
         </div>
 
         <div class="space-y-1.5">
-          <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="edit-email">
+          <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="edit-email">
             Email
           </label>
           <input
@@ -56,17 +56,17 @@
         </div>
       </div>
 
-      <div class="border-t border-[#dfd5c5] dark:border-[#383129] pt-4 space-y-3">
+      <div class="border-t border-[#e4e7ed] dark:border-[#252b36] pt-4 space-y-3">
         <div>
-          <h2 class="text-sm font-semibold text-[#1f1c18] dark:text-[#f3ede2]">Change Password (Optional)</h2>
-          <p class="text-xs text-[#6e6559] dark:text-[#a39788]">
+          <h2 class="text-sm font-semibold text-[#171a21] dark:text-[#f5f7fa]">Change Password (Optional)</h2>
+          <p class="text-xs text-[#747c89] dark:text-[#aab2bf]">
             Leave blank if you want to keep your current password.
           </p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
-            <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="cur-pass">
+            <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="cur-pass">
               Current Password
             </label>
             <input
@@ -79,7 +79,7 @@
           </div>
 
           <div class="space-y-1.5">
-            <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]" for="new-pass">
+            <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]" for="new-pass">
               New Password
             </label>
             <input
@@ -94,8 +94,8 @@
         </div>
       </div>
 
-      <div class="border-t border-[#dfd5c5] dark:border-[#383129] pt-4 space-y-2.5">
-        <label class="text-xs font-medium text-[#4f463b] dark:text-[#cfc4b4]">
+      <div class="border-t border-[#e4e7ed] dark:border-[#252b36] pt-4 space-y-2.5">
+        <label class="text-xs font-medium text-[#4e5663] dark:text-[#c5cad3]">
           Preferred Genres
         </label>
         <GenrePicker v-if="genres.length" v-model="selectedGenres" :genres="genres" />

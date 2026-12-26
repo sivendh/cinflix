@@ -9,7 +9,7 @@
         loading="lazy"
         @error="imgError = true"
       />
-      <div v-else class="w-full h-full flex items-center justify-center p-4 text-center text-xs font-medium text-[#8c8274]">
+      <div v-else class="w-full h-full flex items-center justify-center p-4 text-center text-xs font-medium text-[#7b8390] dark:text-[#9da6b4]">
         {{ movie.title }}
       </div>
 
@@ -72,7 +72,7 @@
         <button
           v-if="dismissible"
           type="button"
-          class="w-8 h-8 rounded-lg bg-[#181512]/80 border border-white/15 text-[#f3ede2] hover:bg-[#a3331d] hover:border-[#a3331d] flex items-center justify-center text-xs transition cursor-pointer"
+          class="w-8 h-8 rounded-lg bg-[#090b10]/80 border border-white/20 text-white hover:bg-[#e50914] hover:border-[#e50914] flex items-center justify-center text-xs transition cursor-pointer"
           title="Not interested"
           :disabled="busy"
           @click="handleDismiss"
@@ -97,20 +97,20 @@
       </div>
       <div
         v-if="movie.match_reason"
-        class="mt-0.5 truncate text-[11px] text-[#a86524] dark:text-[#e6b45e]"
+        class="mt-0.5 truncate text-[11px] font-medium text-[#18794e] dark:text-[#4cc38a]"
         :title="movie.match_reason"
       >
         {{ movie.match_reason }}
       </div>
       <div v-if="dismissible" class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-        <button type="button" class="text-[10px] font-semibold text-[#7b8390] hover:text-[#18794e] dark:text-[#9da6b4]" @click="$emit('feedback', { movie, value: 1 })">
+        <button type="button" class="text-[10px] font-semibold text-[#7b8390] hover:text-[#18794e] dark:text-[#9da6b4] cursor-pointer" @click="$emit('feedback', { movie, value: 1 })">
           More like this
         </button>
-        <button type="button" class="text-[10px] font-semibold text-[#7b8390] hover:text-[#e50914] dark:text-[#9da6b4]" @click="$emit('feedback', { movie, value: -1 })">
+        <button type="button" class="text-[10px] font-semibold text-[#7b8390] hover:text-[#e50914] dark:text-[#9da6b4] cursor-pointer" @click="$emit('feedback', { movie, value: -1 })">
           Less like this
         </button>
       </div>
-      <div v-if="showUserRating && movie.user_rating" class="mt-1 font-mono text-xs font-bold text-[#a86524] dark:text-[#ffd166]">
+      <div v-if="showUserRating && movie.user_rating" class="mt-1 font-mono text-xs font-bold text-amber-600 dark:text-[#ffd166]">
         &#9733; {{ movie.user_rating }}/10
       </div>
     </div>
@@ -137,7 +137,7 @@ export default {
       default: false,
     },
   },
-  emits: ['dismiss'],
+  emits: ['dismiss', 'feedback'],
   data() {
     return {
       imgError: false,

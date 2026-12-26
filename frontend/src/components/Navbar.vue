@@ -6,7 +6,7 @@
         <span class="text-xl font-extrabold tracking-[-0.06em] text-[#171a21] dark:text-white">cinflix</span>
       </router-link>
 
-      <nav class="hidden items-center gap-1 xl:flex" aria-label="Main navigation">
+      <nav class="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
         <router-link to="/" class="streaming-link" exact-active-class="streaming-link-active">Discover</router-link>
         <router-link v-if="isAuthenticated" to="/recommendations" class="streaming-link" active-class="streaming-link-active">For You</router-link>
         <router-link v-if="isAuthenticated" to="/watchlist" class="streaming-link" active-class="streaming-link-active">My List</router-link>
@@ -50,13 +50,13 @@
           <router-link to="/login" class="hidden rounded-xl px-4 py-2.5 text-sm font-bold text-[#414956] hover:bg-[#f1f3f7] dark:text-[#e3e7ed] dark:hover:bg-[#1b2029] sm:block">Sign in</router-link>
           <router-link to="/register" class="btn-primary !rounded-xl !px-4 !py-2.5 !text-xs sm:!text-sm">Join free</router-link>
         </template>
-        <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e3e6ec] text-[#4e5663] xl:hidden dark:border-[#2b313c] dark:text-[#c5cad3]" :aria-expanded="mobileOpen" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
+        <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e3e6ec] text-[#4e5663] lg:hidden dark:border-[#2b313c] dark:text-[#c5cad3]" :aria-expanded="mobileOpen" aria-label="Toggle navigation" @click="mobileOpen = !mobileOpen">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
       </div>
     </div>
 
-    <nav v-if="mobileOpen" class="cinflix-container grid grid-cols-2 gap-1 border-t border-[#e7e9ef] py-3 xl:hidden dark:border-white/[0.07]" aria-label="Mobile navigation">
+    <nav v-if="mobileOpen" class="cinflix-container grid grid-cols-2 gap-1 border-t border-[#e7e9ef] py-3 lg:hidden dark:border-white/[0.07]" aria-label="Mobile navigation">
       <router-link to="/" class="streaming-link" @click="mobileOpen = false">Discover</router-link>
       <router-link v-if="!isAuthenticated" to="/login" class="streaming-link" @click="mobileOpen = false">Sign in</router-link>
       <router-link v-if="isAuthenticated" to="/recommendations" class="streaming-link" @click="mobileOpen = false">For You</router-link>
